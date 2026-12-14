@@ -45,4 +45,10 @@ fs.cpSync(path.join(root, 'web'), dist, { recursive: true });
 const sw = fs.readFileSync(path.join(root, 'web', 'sw.js'), 'utf8').replace('__BUILD_ID__', buildId);
 fs.writeFileSync(path.join(dist, 'sw.js'), sw);
 fs.writeFileSync(path.join(dist, '.nojekyll'), '');
+// web/art 에 넣은 캐릭터 그림 목록을 만들어 게임이 알 수 있게 합니다 (예: D01_idle.png → "D01_idle")
+const artDir = path.join(root, 'web', 'art');
+const arts = fs.existsSync(artDir) ? fs.readdirSync(artDir).filter(f => /^[A-Z]+\d*_(idle|work|rest|happy)\.png$/.test(f)).map(f => f.slice(0, -4)).sort() : [];
+fs.mkdirSync(path.join(dist, 'art'), { recursive: true });
+fs.writeFileSync(path.join(dist, 'art', 'list.json'), JSON.stringify(arts));
+console.log('캐릭터 그림:', arts.length + '장');
 console.log('빌드 완료:', buildId);
