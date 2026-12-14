@@ -64,7 +64,7 @@
 </style>
 
 <div id="top">
-  <h1>멍냥도감 <span id="admBadge" hidden>관리자</span></h1>
+  <h1>멍냥키우기 <span id="admBadge" hidden>관리자</span></h1>
   <div class="stat"><span>Lv <b id="tLv">1</b></span><span>🪙 <b id="tCoin">0</b></span></div>
 </div>
 <main id="view"></main>
@@ -536,7 +536,7 @@ function detail(uid){
 function renderSet(){
   const a = S.admin;
   view.innerHTML = `<h2>설정</h2>
-    <div class="card"><b>멍냥도감 시험판</b><p class="muted" style="margin:6px 0 0">1단계 시험판이에요. 강아지 10종과 고양이 10종을 인식해요. 사진과 기록은 이 폰에만 저장되고, 앱을 지우면 함께 지워져요.</p><p class="muted" style="margin:6px 0 0">버전 ${window.__BUILD_ID||'dev'}</p></div>
+    <div class="card"><b>멍냥키우기 시험판</b><p class="muted" style="margin:6px 0 0">1단계 시험판이에요. 강아지 10종과 고양이 10종을 인식해요. 사진과 기록은 이 폰에만 저장되고, 앱을 지우면 함께 지워져요.</p><p class="muted" style="margin:6px 0 0">버전 ${window.__BUILD_ID||'dev'}</p></div>
     ${a.on ? `<div class="card"><b>관리자 모드</b>
       <label class="row" style="margin-top:10px;align-items:center"><input type="checkbox" id="aLim" ${a.noLimit?'checked':''}> 하루 포획 제한 끄기</label>
       <label class="row" style="margin-top:6px;align-items:center"><input type="checkbox" id="aDbg" ${a.debug?'checked':''}> 인식 상세 정보 보기</label>

@@ -48,7 +48,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: 멍냥도감 앱 ${{ github.run_number }}
+          name: 멍냥키우기 앱 ${{ github.run_number }}
           body: |
             친구들에게 아래 APK 파일을 보내주세요.
             게임 주소: ${{ steps.url.outputs.game }}
