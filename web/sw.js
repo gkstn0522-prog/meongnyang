@@ -27,6 +27,16 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
+  // 캐릭터 그림: 저장해 둔 것을 바로 보여 주고, 뒤에서 새 그림이 있는지 확인합니다
+  if (/\/art\//.test(url.pathname)) {
+    e.respondWith((async () => {
+      const cache = await caches.open(ASSETS);
+      const hit = await cache.match(req, { ignoreSearch: true });
+      const net = fetch(req).then((res) => { if (res && res.ok) cache.put(req, res.clone()); return res; }).catch(() => hit);
+      return hit || net;
+    })());
+    return;
+  }
   e.respondWith((async () => {
     try {
       const fresh = await fetch(req, { cache: 'no-store' });
