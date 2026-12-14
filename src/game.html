@@ -74,6 +74,20 @@
   .en i{display:block;height:100%;background:#5aa65a}
   .en.lo i{background:#d98b2b}.en.zero i{background:#c0392b}
   .pend{font-size:13px}
+  #map{position:relative;height:min(52vh,400px);overflow:auto;border-radius:16px;border:1px solid #d9d0bd;margin-bottom:10px;background:#b9d99a;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  #mapIn{position:relative;width:720px;height:600px}
+  #mapIn svg{position:absolute;inset:0;display:block}
+  #mapIn [data-go]{cursor:pointer}
+  .pet{position:absolute;width:46px;height:46px;margin:-40px 0 0 -23px;transition:left linear,top linear;pointer-events:none;will-change:left,top}
+  .pet img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:auto;filter:drop-shadow(0 2px 1px rgba(60,50,30,.25))}
+  .pet.ph img{object-fit:cover;border-radius:50%;border:2px solid #fffaf0}
+  .pet.flip img{transform:scaleX(-1)}
+  .pet.walk img{animation:bob .45s ease-in-out infinite}
+  .pet.hop img{animation:hop .5s ease-out 2}
+  .pet .bub{position:absolute;left:50%;top:-8px;transform:translateX(-50%);font-size:13px;pointer-events:none}
+  @keyframes bob{50%{translate:0 -3px}}
+  @keyframes hop{50%{translate:0 -10px}}
+  .maphint{position:sticky;left:8px;top:8px;display:inline-block;background:rgba(255,250,240,.85);border-radius:8px;padding:2px 8px;font-size:11px;color:#6d6457;z-index:5000;pointer-events:none}
   .pick{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:#fffaf0;border:1px solid #e3dccd;margin-bottom:6px;width:100%;text-align:left}
   .pick img{width:48px;height:48px;border-radius:8px;object-fit:cover}
   .dbg{font-family:ui-monospace,monospace;font-size:11px;background:#2b2620;color:#e9e2d4;border-radius:8px;padding:8px;margin-top:10px;white-space:pre-wrap}
@@ -477,7 +491,7 @@ function creatureHTML(c, pose = 'idle'){
   const sp = byId(c.sp), st = statsOf(c), mx = Math.max(...st, 1);
   const name = sp.id === 0 && c.mixOf ? `${c.mixOf.join(' + ')} 믹스` : sp.name;
   const lbl = ['체력','공격','방어','속도'];
-  return `<div class="creature"><div class="pic"><img src="${picOf(c, pose)}">${artOf(c.sp, pose) ? `<img class="ph2" src="${c.photo}" title="찍은 사진">` : ''}</div><div class="grow">
+  return `<div class="creature"><div class="pic"><img src="${picOf(c, pose)}">${artOfC(c, pose) ? `<img class="ph2" src="${c.photo}" title="찍은 사진">` : ''}</div><div class="grow">
     <div><span class="rank r${c.rank}">${c.rank}</span> <b>${esc(name)}</b></div>
     <div style="margin-top:4px">${c.test?'<span class="tag test">테스트</span>':''}${c.golden?'<span class="tag gold">황금</span>':''}<span class="tag">${TYPES[sp.type]} ${sp.type}</span><span class="tag">${RARITY[sp.rarity].n}</span>${c.color?`<span class="tag">${c.color}</span>`:''}</div>
     <div class="muted" style="margin-top:4px">Lv ${c.lv} · ${STAGE_NAME(c)} · 사진 품질 ${c.q}</div></div></div>
@@ -487,7 +501,15 @@ function creatureHTML(c, pose = 'idle'){
 // ───────── 캐릭터 그림 (있으면 그림, 없으면 찍은 사진) ─────────
 const ART = window.__ART || {};   // 빌드할 때 web/art 를 읽어 넣어 줍니다
 const artOf = (spId, pose) => { const code = byId(spId).art; for (const p of [pose, 'idle']) if (ART[`${code}_${p}`]) return 'art/' + ART[`${code}_${p}`]; return null; };
-const picOf = (c, pose = 'idle') => artOf(c.sp, pose) || c.photo;
+// 믹스견은 가장 닮은 견종의 그림을 씁니다 (MIX 그림이 있으면 닮은 견종이 없을 때 사용)
+const NAME_ART = {'말티즈':'D01','푸들':'D02','포메라니안':'D03','비숑 프리제':'D04','치와와':'D05','시츄':'D06','진돗개':'D07','요크셔테리어':'D08','웰시코기':'D09','골든 리트리버':'D10','래브라도 리트리버':'D11','시바견':'D12','닥스훈트':'D13','비글':'D14','프렌치 불독':'D15','미니어처 슈나우저':'D16','재패니즈 스피츠':'D17','퍼그':'D18','보더콜리':'D19','사모예드':'D20','시베리안 허스키':'D21','에스키모견':'D21','이탈리안 그레이하운드':'D22','파피용':'D23','미니어처 핀셔':'D24','잭 러셀 테리어':'D25','토이 테리어':'D25','페키니즈':'D26','셰틀랜드 쉽독':'D27','코카 스파니엘':'D28','보스턴 테리어':'D29','잉글리시 불독':'D30','도베르만':'D31','저먼 셰퍼드':'D32','알래스칸 말라뮤트':'D33','차우차우':'D34','샤페이':'D35','베들링턴 테리어':'D36','휘핏':'D37','카바리에 킹 찰스 스파니엘':'D38','블레넘 스파니엘':'D38','오스트레일리안 셰퍼드':'D39','풍산개':'D40','삽살개':'D41','버니즈 마운틴 독':'D42'};
+function codeOf(c){
+  if (c.sp !== 0) return byId(c.sp).art;
+  for (const n of c.mixOf || []){ const k = Object.keys(NAME_ART).find(k => n === k || n.includes(k) || k.includes(n)); if (k && ART[NAME_ART[k] + '_idle']) return NAME_ART[k]; }
+  return 'MIX';
+}
+const artOfC = (c, pose) => { const code = codeOf(c); for (const p of [pose, 'idle']) if (ART[`${code}_${p}`]) return 'art/' + ART[`${code}_${p}`]; return null; };
+const picOf = (c, pose = 'idle') => artOfC(c, pose) || c.photo;
 
 // ───────── 마을·일터 ─────────
 const now = () => Date.now() + (S.admin.timeOffset || 0) * 3600000;
@@ -555,7 +577,7 @@ function renderVillage(){
   const card = k => {
     const P = PLACES[k], p = w.places[k];
     const tps = P.types.map(t => `${TYPES[t]} ${t}`).join(', ');
-    if (!p.open) return `<div class="card place"><div class="row" style="align-items:center"><div class="ic" style="filter:grayscale(1);opacity:.6">${P.icon}</div>
+    if (!p.open) return `<div class="card place" id="pl_${k}"><div class="row" style="align-items:center"><div class="ic" style="filter:grayscale(1);opacity:.6">${P.icon}</div>
       <div class="grow"><b>${P.name}</b> <span class="tag">잠김</span><div class="muted">${P.desc}<br>잘 맞는 타입: ${tps}</div></div>
       <button class="btn" data-open="${k}" ${S.coins < P.cost ? 'disabled' : ''}>🪙 ${P.cost.toLocaleString()}<br>열기</button></div></div>`;
     const n = slotsOf(p), cost = upCost(p), maxed = p.lv >= PLACE_MAX_LV;
@@ -563,7 +585,7 @@ function renderVillage(){
       return `<div class="a ${e <= 0 ? 'tired' : ''}" data-w="${c.uid}"><img src="${picOf(c, e <= 0 ? 'rest' : 'work')}">${e <= 0 ? '<span class="z">💤</span>' : isMatch(k, c) ? '<span class="z">✨</span>' : ''}${enBar(c)}<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(byId(c.sp).name)}</div></div>`; }).join('');
     const empty = Array.from({length: n - p.slots.length}, () => `<div class="e" data-add="${k}">＋</div>`).join('');
     const rate = resLine(placeRate(k));
-    return `<div class="card place"><div class="row" style="align-items:center"><div class="ic">${P.icon}</div>
+    return `<div class="card place" id="pl_${k}"><div class="row" style="align-items:center"><div class="ic">${P.icon}</div>
       <div class="grow"><b>${P.name}</b> <span class="tag">Lv ${p.lv}</span><div class="muted">${P.desc} · 잘 맞는 타입 ${tps}</div></div></div>
       <div class="wk">${ws}${empty}</div>
       <div class="muted">시간당 ${rate || (p.slots.length ? '— (모두 지쳐서 쉬는 중 💤)' : '— (일꾼을 배치해 주세요)')}</div>
@@ -572,11 +594,12 @@ function renderVillage(){
       ${maxed ? '' : `<button class="btn sub" data-up="${k}" ${S.coins < cost.coin || S.mat < cost.mat ? 'disabled' : ''}>⬆️ 🪙${cost.coin.toLocaleString()}${cost.mat ? ` 🦴${cost.mat}` : ''}</button>`}</div></div>`;
   };
   const idle = S.creatures.filter(c => !placeOf(c.uid)).length;
-  view.innerHTML = `<div class="res"><div>🪙<b>${S.coins.toLocaleString()}</b></div><div>🦴<b>${S.mat}</b></div><div>🍖<b>${S.food.normal}</b></div><div>🥩<b>${S.food.good}</b></div></div>
+  view.innerHTML = `<div id="map"><div id="mapIn">${mapSVG()}<span class="maphint">밀어서 둘러보기 · 건물과 친구를 눌러 보세요</span></div></div>
+    <div class="res"><div>🪙<b>${S.coins.toLocaleString()}</b></div><div>🦴<b>${S.mat}</b></div><div>🍖<b>${S.food.normal}</b></div><div>🥩<b>${S.food.good}</b></div></div>
     <div class="row" style="align-items:center;margin-bottom:10px"><span class="muted grow">쉬는 친구 ${idle}마리 · 도감 보너스 +${Math.round((dexBonus() - 1) * 100)}%</span><button class="btn" id="hAll">🧺 모두 수확</button></div>
     ${Object.keys(PLACES).map(card).join('')}
     <p class="muted">💡 일하면 기력이 줄어요. 기력이 0이 되면 💤 쉬어야 해요. 일터에서 빼면 시간당 기력 ${REST_PER_H}씩 회복하고, 먹이를 주면 바로 회복해요. 앱을 꺼 둬도 최대 ${OFFLINE_MAX_H}시간까지 일해요.</p>`;
-  updatePend();
+  updatePend(); mountMap();
   view.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const k = b.dataset.open, P = PLACES[k];
     if (S.coins < P.cost) return toast('코인이 부족해요');
     S.coins -= P.cost; w.places[k].open = true; save(); renderVillage(); toast(`${P.name} 문을 열었어요!`); });
@@ -621,10 +644,124 @@ function workerSheet(uid){
   m.querySelector('#rest').onclick = () => { settle(); unassign(uid); save(); m.remove(); renderVillage(); };
   m.addEventListener('click', ev => { if (ev.target === m) renderVillage(); });
 }
+// ───────── 멍냥마을 지도 ─────────
+// 가운데 광장을 강이 둘러싸고, 다리 4개로 바깥 구역과 이어집니다. 친구들은 길(점과 점 사이)로만 다녀요.
+const NODES = {
+  P:[360,318,95,48], bN:[360,172,6,4], bE:[556,300,4,6], bS:[360,432,6,4], bW:[164,300,4,6],
+  N:[360,112,70,16], NE:[575,150,55,22], E:[648,318,30,50], SE:[575,492,55,24], S:[360,528,90,22], SW:[150,492,55,24], W:[72,318,30,50], NW:[150,150,55,22],
+};
+const LINKS = {P:['bN','bE','bS','bW'], bN:['P','N'], bE:['P','E'], bS:['P','S'], bW:['P','W'],
+  N:['bN','NW','NE'], NE:['N','E'], E:['NE','bE','SE'], SE:['E','S'], S:['SE','bS','SW'], SW:['S','W'], W:['SW','bW','NW'], NW:['W','N']};
+const WORK_NODE = {cafe:'P', explore:'SE', ranch:'NE'};
+function mapSVG(){
+  const pl = S.work.places, lock = k => pl[k].open ? '' : 'opacity=".45"';
+  const tree = (x, y, r = 15) => `<rect x="${x-2}" y="${y}" width="4" height="${r*.8}" fill="#9a7a55"/><circle cx="${x}" cy="${y-r*.3}" r="${r}" fill="#7fb86a"/><circle cx="${x-r*.35}" cy="${y-r*.55}" r="${r*.45}" fill="#96c97f"/>`;
+  const house = (x, y, w, h, wall, roof, extra = '') => `<rect x="${x-w/2}" y="${y-h}" width="${w}" height="${h}" rx="3" fill="${wall}" stroke="#5b4636" stroke-width="2"/><path d="M${x-w/2-6} ${y-h+2} L${x} ${y-h-w*.38} L${x+w/2+6} ${y-h+2}Z" fill="${roof}" stroke="#5b4636" stroke-width="2" stroke-linejoin="round"/><rect x="${x-5}" y="${y-15}" width="10" height="15" rx="2" fill="#8a6a4a"/>${extra}`;
+  const label = (x, y, t) => `<g><rect x="${x-t.length*6.2-6}" y="${y}" width="${t.length*12.4+12}" height="17" rx="8.5" fill="#fffaf0" opacity=".88"/><text x="${x}" y="${y+12.5}" text-anchor="middle" font-size="11" font-weight="700" fill="#4a3d30">${t}</text></g>`;
+  const kennel = (x, y, c) => `<path d="M${x-15} ${y} V${y-14} L${x} ${y-27} L${x+15} ${y-14} V${y}Z" fill="#f3e3c3" stroke="#5b4636" stroke-width="2" stroke-linejoin="round"/><path d="M${x-19} ${y-12} L${x} ${y-30} L${x+19} ${y-12}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M${x-6} ${y} V${y-8} a6 6 0 0 1 12 0 V${y}Z" fill="#5b4636"/>`;
+  const tower = (x, y) => `<rect x="${x-3}" y="${y-44}" width="6" height="44" fill="#c9a877"/><rect x="${x-16}" y="${y-48}" width="32" height="7" rx="3" fill="#e8b7a0" stroke="#5b4636" stroke-width="1.5"/><rect x="${x-13}" y="${y-26}" width="26" height="6" rx="3" fill="#e8b7a0" stroke="#5b4636" stroke-width="1.5"/><rect x="${x-18}" y="${y-4}" width="36" height="6" rx="3" fill="#d9a48c" stroke="#5b4636" stroke-width="1.5"/>`;
+  const bridge = (x, y, rot) => `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-17" y="-24" width="34" height="48" rx="5" fill="#d7b98a" stroke="#5b4636" stroke-width="2"/><path d="M-17 -12H17M-17 0H17M-17 12H17" stroke="#b39468" stroke-width="2"/></g>`;
+  return `<svg viewBox="0 0 720 600" width="720" height="600" xmlns="http://www.w3.org/2000/svg">
+    <rect width="720" height="600" fill="#b9d99a"/>
+    <ellipse cx="360" cy="300" rx="345" ry="285" fill="#c9e4ab"/>
+    <ellipse cx="360" cy="318" rx="318" ry="232" fill="none" stroke="#eadfc4" stroke-width="30" stroke-dasharray="2 0" opacity=".9"/>
+    <ellipse cx="360" cy="300" rx="196" ry="130" fill="none" stroke="#8fc7e8" stroke-width="30"/>
+    <ellipse cx="360" cy="300" rx="196" ry="130" fill="none" stroke="#b6defa" stroke-width="14" stroke-dasharray="26 18"/>
+    <ellipse cx="360" cy="300" rx="170" ry="106" fill="#f2e6c9" stroke="#e2d2ac" stroke-width="3"/>
+    ${bridge(360,172,0)}${bridge(360,430,0)}${bridge(556,300,90)}${bridge(164,300,90)}
+    <path d="M360 148V120M360 454V500M580 300H625M140 300H98" stroke="#eadfc4" stroke-width="22" stroke-linecap="round"/>
+    <!-- 광장 -->
+    <ellipse cx="360" cy="312" rx="30" ry="17" fill="#8fc7e8" stroke="#5b4636" stroke-width="2"/><ellipse cx="360" cy="306" rx="13" ry="7" fill="#b6defa" stroke="#5b4636" stroke-width="1.5"/><path d="M360 303v-13" stroke="#8fc7e8" stroke-width="3" stroke-linecap="round"/><text x="360" y="292" text-anchor="middle" font-size="12">🐾</text>
+    <g data-go="cafe">${house(268,278,58,38,'#fbe9d2','#d98b6a','<rect x="247" y="258" width="14" height="11" rx="2" fill="#bfe3f5" stroke="#5b4636" stroke-width="1.5"/><text x="285" y="262" font-size="15">☕</text>')}${label(268,282,'멍냥 카페')}</g>
+    <g data-go="shop">${house(452,278,54,36,'#fdf1c9','#7fb0c9','<path d="M425 250h54l-4 9h-46z" fill="#f0a35e" stroke="#5b4636" stroke-width="1.5"/><text x="463" y="270" font-size="13">🦴</text>')}${label(452,282,'상점')}</g>
+    <text x="318" y="378" font-size="15">🪑</text><text x="392" y="378" font-size="15">⛱️</text>
+    <!-- 북: 마을회관·진료소 -->
+    <g data-go="dex">${house(318,92,66,44,'#f4ead6','#6f8fb5','<rect x="313" y="14" width="10" height="20" fill="#f4ead6" stroke="#5b4636" stroke-width="2"/><circle cx="318" cy="22" r="3.5" fill="#fff" stroke="#5b4636"/><rect x="295" y="60" width="11" height="11" fill="#bfe3f5" stroke="#5b4636" stroke-width="1.5"/><rect x="331" y="60" width="11" height="11" fill="#bfe3f5" stroke="#5b4636" stroke-width="1.5"/>')}${label(318,96,'마을회관')}</g>
+    <g>${house(410,92,46,34,'#ffffff','#e98f8f','<path d="M410 64v12M404 70h12" stroke="#e25c5c" stroke-width="4"/>')}${label(410,96,'진료소')}</g>
+    <!-- 북서: 멍멍이 주거구역 -->
+    ${kennel(96,150,'#d9735e')}${kennel(142,118,'#6f8fb5')}${kennel(190,146,'#e2b04a')}${kennel(128,188,'#7fb86a')}${label(146,196,'멍멍이 주거구역')}
+    <!-- 동: 냥냥이 주거구역 -->
+    ${tower(640,262)}${tower(676,318)}${tower(634,372)}<path d="M640 218c8-8 16 0 8 6z" fill="#f0a35e"/>${label(648,382,'냥냥이 주거구역')}
+    <!-- 북동: 목장 -->
+    <g data-go="ranch" ${lock('ranch')}>
+      <g stroke="#a88a5c" stroke-width="2" fill="none"><path d="M512 108h70M512 122h70M512 136h70"/></g>
+      <g fill="#7fb86a"><circle cx="520" cy="108" r="4"/><circle cx="536" cy="108" r="4"/><circle cx="552" cy="108" r="4"/><circle cx="568" cy="108" r="4"/><circle cx="528" cy="122" r="4"/><circle cx="544" cy="122" r="4"/><circle cx="560" cy="122" r="4"/><circle cx="520" cy="136" r="4"/><circle cx="552" cy="136" r="4"/></g>
+      <path d="M612 150l-10-52h20z" fill="#f3e3c3" stroke="#5b4636" stroke-width="2"/><g stroke="#5b4636" stroke-width="2" fill="#fffaf0"><path d="M612 98l-26-14 4-7zM612 98l26-14-4-7zM612 98l-14 26-7-4zM612 98l14 26 7-4z"/></g><circle cx="612" cy="98" r="3.5" fill="#5b4636"/>
+      ${label(566,156, pl.ranch.open ? '목장' : '🔒 목장')}</g>
+    <!-- 남동: 산책 탐험대 -->
+    <g data-go="explore" ${lock('explore')}>${tree(520,470)}${tree(630,468,17)}${tree(604,520,13)}${tree(540,528,12)}
+      <path d="M560 500l22-34 22 34z" fill="#e2b04a" stroke="#5b4636" stroke-width="2" stroke-linejoin="round"/><path d="M582 500v-20" stroke="#5b4636" stroke-width="2"/><text x="590" y="462" font-size="14">🧭</text>
+      ${label(578,506, pl.explore.open ? '산책 탐험대' : '🔒 산책 탐험대')}</g>
+    <!-- 남: 휴식 구역 -->
+    <ellipse cx="300" cy="528" rx="34" ry="18" fill="#a9dcf0" stroke="#9c9486" stroke-width="5"/><text x="292" y="533" font-size="13">♨️</text>${label(300,550,'멍냥 온천')}
+    ${tree(400,520,18)}${tree(440,536,14)}<path d="M404 532q18 12 34 2" stroke="#c98b5a" stroke-width="3" fill="none"/>${label(424,550,'낮잠 숲')}
+    <!-- 남서: 놀이터 -->
+    <path d="M118 500l14-28h8l14 28" fill="none" stroke="#d9735e" stroke-width="4" stroke-linejoin="round"/><path d="M140 474l30 26" stroke="#6f8fb5" stroke-width="5" stroke-linecap="round"/><circle cx="188" cy="478" r="9" fill="#f0a35e" stroke="#5b4636" stroke-width="1.5"/><text x="96" y="476" font-size="14">🧶</text>${label(148,506,'장난감 놀이터')}
+    <!-- 서: 훈련장 -->
+    <g opacity=".7"><path d="M40 290h60M40 300h60" stroke="#fffaf0" stroke-width="3"/><path d="M48 284v22M92 284v22" stroke="#a88a5c" stroke-width="3"/><text x="60" y="340" font-size="15">🚩</text>${label(72,346,'훈련장 (준비 중)')}</g>
+    ${tree(40,90)}${tree(680,90,17)}${tree(250,60,13)}${tree(480,54,13)}${tree(690,450,14)}${tree(36,440,16)}${tree(236,560,12)}${tree(700,200,12)}${tree(30,200,13)}
+  </svg>`;
+}
+const PETS = new Map();   // uid → {node, x, y, until} : 화면을 다시 그려도 자리를 기억해요
+let mapScroll = null;
+const rnd = (a, b) => a + Math.random() * (b - a);
+function spot(n){ const [x, y, rx, ry] = NODES[n]; const a = rnd(0, 6.283), r = Math.sqrt(Math.random()); return [x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r]; }
+function petMode(c){ const k = placeOf(c.uid), e = energyOf(c); return k && S.work.places[k].open ? (e > 0 ? 'work' : 'rest') : (e < 20 ? 'rest' : 'idle'); }
+function mountMap(){
+  const map = $('#map'), box = $('#mapIn'); if (!map) return;
+  if (mapScroll) { map.scrollLeft = mapScroll[0]; map.scrollTop = mapScroll[1]; } else { map.scrollLeft = (720 - map.clientWidth) / 2; map.scrollTop = (600 - map.clientHeight) / 2 + 10; }
+  map.onscroll = () => { mapScroll = [map.scrollLeft, map.scrollTop]; };
+  const workers = S.creatures.filter(c => placeOf(c.uid)), rest = S.creatures.filter(c => !placeOf(c.uid));
+  const show = [...workers, ...rest.filter(c => c.party), ...rest.filter(c => !c.party)].slice(0, 30);
+  for (const uid of [...PETS.keys()]) if (!show.find(c => c.uid === uid)) PETS.delete(uid);
+  for (const c of show){
+    const k = placeOf(c.uid), wn = k && S.work.places[k].open ? WORK_NODE[k] : null;
+    let st = PETS.get(c.uid);
+    if (!st){ const node = wn || (byId(c.sp).kind === 'dog' ? 'NW' : 'E'); const [x, y] = spot(node); st = {node, x, y, until: 0}; PETS.set(c.uid, st); }
+    const el = document.createElement('div'); el.className = 'pet' + (artOfC(c, 'idle') ? '' : ' ph'); el.dataset.pet = c.uid;
+    el.style.left = st.x + 'px'; el.style.top = st.y + 'px'; el.style.zIndex = Math.round(st.y);
+    el.innerHTML = `<img src="${picOf(c, petMode(c) === 'idle' ? 'idle' : petMode(c))}" alt=""><span class="bub">${petMode(c) === 'rest' ? '💤' : ''}</span>`;
+    el.querySelector('img').onclick = () => placeOf(c.uid) ? workerSheet(c.uid) : detail(c.uid);
+    box.appendChild(el);
+  }
+  box.querySelectorAll('[data-go]').forEach(g => g.onclick = () => { const k = g.dataset.go;
+    if (k === 'shop') return shop(); if (k === 'dex') return go('dex');
+    const el = $('#pl_' + k); if (el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.animate([{boxShadow:'0 0 0 3px #e2b04a'}, {boxShadow:'0 0 0 0 transparent'}], {duration:1200}); } });
+}
+function stepPets(){
+  const box = $('#mapIn'); if (!box) return; const t = Date.now();
+  box.querySelectorAll('.pet').forEach(el => {
+    const c = getC(el.dataset.pet), st = PETS.get(el.dataset.pet); if (!c || !st || t < st.until) return;
+    const mode = petMode(c), img = el.querySelector('img');
+    el.classList.remove('walk', 'hop');
+    if (mode === 'rest'){ img.src = picOf(c, 'rest'); el.querySelector('.bub').textContent = '💤'; st.until = t + 5000; return; }
+    el.querySelector('.bub').textContent = '';
+    const k = placeOf(c.uid), wn = k && S.work.places[k].open ? WORK_NODE[k] : null;
+    if (!st.moving && Math.random() < (wn ? .25 : .4)){            // 잠깐 멈춰서 쉬거나 폴짝
+      const hop = Math.random() < .3; img.src = picOf(c, hop ? 'happy' : 'idle'); if (hop) el.classList.add('hop');
+      st.moving = true; st.until = t + rnd(1200, 3500); return;
+    }
+    st.moving = false;
+    let next = st.node;                                              // 일꾼은 일터 근처, 나머지는 길을 따라 산책
+    if (wn ? st.node !== wn : Math.random() < .6){
+      const opts = LINKS[st.node];
+      if (wn){ const seen = new Set([st.node]); let q = opts.map(n => [n, n]); next = opts[0];   // 일터까지 가장 가까운 길
+        while (q.length){ const [n, first] = q.shift(); if (n === wn){ next = first; break; } if (seen.has(n)) continue; seen.add(n); for (const m of LINKS[n]) q.push([m, first]); } }
+      else next = opts[Math.floor(Math.random() * opts.length)];
+    }
+    const [x, y] = spot(next), d = Math.hypot(x - st.x, y - st.y), ms = d / rnd(26, 38) * 1000;
+    el.classList.toggle('flip', x < st.x); el.classList.add('walk');
+    img.src = picOf(c, wn && next === wn && st.node === wn ? 'work' : 'idle');
+    el.style.transitionDuration = ms + 'ms'; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.zIndex = Math.round(y);
+    st.node = next; st.x = x; st.y = y; st.until = t + ms + 100;
+  });
+}
+setInterval(() => { if (tab === 'village' && !document.hidden) stepPets(); }, 400);
+
 let tickN = 0;
 setInterval(() => { if (document.hidden) return; settle(); tickN++;
   if (tickN % 30 === 0) save();                       // 저장은 30초마다 (계산은 마지막 저장 시각부터 다시 하므로 안전)
-  if (tab === 'village'){ if (tickN % 30 === 0 && !document.querySelector('.modal')) renderVillage(); else updatePend(); } }, 1000);
+  if (tab === 'village') updatePend(); }, 1000);
 
 // ───────── 도감 ─────────
 function renderDex(){
@@ -661,7 +798,7 @@ function shop(){
     <div class="card">🥩 <b>고급 먹이</b> · 경험치 +600, 기력 +100<br><button class="btn sub" data-buy="good" style="margin-top:6px">50코인에 사기</button></div>`);
   m.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const k = b.dataset.buy, cost = k==='normal'?10:50;
     if (S.coins < cost) return toast('코인이 부족해요'); S.coins -= cost; S.food[k]++; save(); header(); m.querySelector('.muted').textContent = '코인 ' + S.coins.toLocaleString(); toast('구매했어요'); });
-  m.addEventListener('click', e => { if (e.target === m) renderBox(); });
+  m.addEventListener('click', e => { if (e.target === m) render(); });
 }
 function gainExp(c, n){
   c.exp += n; let up = 0;
