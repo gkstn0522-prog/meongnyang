@@ -74,7 +74,10 @@
   .en i{display:block;height:100%;background:#5aa65a}
   .en.lo i{background:#d98b2b}.en.zero i{background:#c0392b}
   .pend{font-size:13px}
-  #map{position:relative;z-index:0;isolation:isolate;height:min(58vh,460px);overflow:auto;border-radius:16px;border:1px solid #d9d0bd;margin-bottom:10px;background:#b9d99a;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  #map{position:relative;z-index:0;isolation:isolate;height:min(58vh,460px);overflow:auto;border-radius:16px;border:1px solid #d9d0bd;margin-bottom:10px;background:#b9d99a;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y}
+  #mapWrap{position:relative}
+  #zoomBtns{position:absolute;right:8px;bottom:18px;z-index:2;display:flex;flex-direction:column;gap:6px}
+  #zoomBtns button{width:34px;height:34px;border-radius:50%;border:1px solid #d9d0bd;background:rgba(255,250,240,.92);font-size:20px;line-height:1;font-weight:700;color:#5b4a2f;box-shadow:0 1px 3px rgba(60,50,30,.25)}
   #mapIn{position:relative;width:1305px;height:1088px;background:#b9d99a url(art/village_bg.webp) center/100% 100% no-repeat}
   .bld{position:absolute;transform:translate(-50%,-100%);pointer-events:none}
   .bld img{width:100%;display:block;pointer-events:none}
@@ -610,7 +613,7 @@ function renderVillage(){
       ${maxed ? '' : `<button class="btn sub" data-up="${k}" ${S.coins < cost.coin || S.mat < cost.mat ? 'disabled' : ''}>⬆️ ${IC.coin}${cost.coin.toLocaleString()}${cost.mat ? ` ${IC.mat}${cost.mat}` : ''}</button>`}</div></div>`;
   };
   const idle = S.creatures.filter(c => !placeOf(c.uid)).length;
-  view.innerHTML = `<div id="map"><div id="mapIn">${mapHTML()}<span class="maphint">밀어서 둘러보기 · 건물과 친구를 눌러 보세요</span></div></div>
+  view.innerHTML = `<div id="mapWrap"><div id="map"><div id="mapIn">${mapHTML()}<span class="maphint">밀어서 둘러보기 · 두 손가락으로 확대·축소</span></div></div><div id="zoomBtns"><button id="zIn" aria-label="확대">＋</button><button id="zOut" aria-label="축소">－</button></div></div>
     <div class="res"><div>${IC.coin}<b>${S.coins.toLocaleString()}</b></div><div>${IC.mat}<b>${S.mat}</b></div><div>${IC.normal}<b>${S.food.normal}</b></div><div>${IC.good}<b>${S.food.good}</b></div></div>
     <div class="row" style="align-items:center;margin-bottom:10px"><span class="muted grow">쉬는 친구 ${idle}마리 · 도감 보너스 +${Math.round((dexBonus() - 1) * 100)}%</span><button class="btn" id="hAll">🧺 모두 수확</button></div>
     ${Object.keys(PLACES).map(card).join('')}
@@ -691,13 +694,25 @@ function mapHTML(){
       + (name ? `<div class="blab" style="left:${x}px;top:${y + 1}px">${locked ? '🔒 ' : ''}${name}</div>` : ''); }).join('');
 }
 const PETS = new Map();   // uid → {node, x, y, until} : 화면을 다시 그려도 자리를 기억해요
-let mapScroll = null;
+let mapScroll = null, mapZ = 1;
 const rnd = (a, b) => a + Math.random() * (b - a);
 function spot(n){ const [x, y, rx, ry] = NODES[n].map(v => v * MAP_K); const a = rnd(0, 6.283), r = Math.sqrt(Math.random()); return [x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r]; }
 function petMode(c){ const k = placeOf(c.uid), e = energyOf(c); return k && S.work.places[k].open ? (e > 0 ? 'work' : 'rest') : (e < 20 ? 'rest' : 'idle'); }
 function mountMap(){
   const map = $('#map'), box = $('#mapIn'); if (!map) return;
-  if (mapScroll) { map.scrollLeft = mapScroll[0]; map.scrollTop = mapScroll[1]; } else { map.scrollLeft = (900 * MAP_K - map.clientWidth) / 2; map.scrollTop = (750 * MAP_K - map.clientHeight) / 2 + 30; }
+  const MW = 900 * MAP_K, MH = 750 * MAP_K, zMin = Math.max(map.clientWidth / MW, map.clientHeight / MH), zMax = 2.2;
+  const setZoom = (z, cx = map.clientWidth / 2, cy = map.clientHeight / 2) => {      // (cx, cy) 지점을 고정한 채 확대·축소
+    z = Math.min(zMax, Math.max(zMin, z)); const px = (map.scrollLeft + cx) / mapZ, py = (map.scrollTop + cy) / mapZ;
+    mapZ = z; box.style.zoom = z; map.scrollLeft = px * z - cx; map.scrollTop = py * z - cy; };
+  mapZ = Math.min(zMax, Math.max(zMin, mapZ)); box.style.zoom = mapZ;
+  if (mapScroll) { map.scrollLeft = mapScroll[0]; map.scrollTop = mapScroll[1]; } else { map.scrollLeft = (MW * mapZ - map.clientWidth) / 2; map.scrollTop = (MH * mapZ - map.clientHeight) / 2 + 30 * mapZ; }
+  let pinch = null; const dist = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  map.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = {d: dist(e), z: mapZ}; }, {passive: true});
+  map.addEventListener('touchmove', e => { if (e.touches.length !== 2 || !pinch) return; e.preventDefault(); const r = map.getBoundingClientRect();
+    setZoom(pinch.z * dist(e) / pinch.d, (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top); }, {passive: false});
+  map.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; }, {passive: true});
+  map.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); const r = map.getBoundingClientRect(); setZoom(mapZ * (e.deltaY < 0 ? 1.1 : .9), e.clientX - r.left, e.clientY - r.top); }, {passive: false});
+  $('#zIn').onclick = () => setZoom(mapZ * 1.25); $('#zOut').onclick = () => setZoom(mapZ / 1.25);
   map.onscroll = () => { mapScroll = [map.scrollLeft, map.scrollTop]; };
   const workers = S.creatures.filter(c => placeOf(c.uid)), rest = S.creatures.filter(c => !placeOf(c.uid));
   const show = [...workers, ...rest.filter(c => c.party), ...rest.filter(c => !c.party)].slice(0, 30);
@@ -730,7 +745,7 @@ function stepPets(){
   box.querySelectorAll('.pet').forEach(el => {
     const c = getC(el.dataset.pet), st = PETS.get(el.dataset.pet); if (!c || !st || t < st.until) return;
     const mode = petMode(c), img = el.querySelector('img');
-    el.classList.remove('walk', 'hop', 'run'); delete el.dataset.run;
+    el.classList.remove('walk', 'hop', 'run'); delete el.dataset.run; delete el.dataset.walk;
     if (st.poo){ const o = {x: st.x - (el.classList.contains('flip') ? -14 : 14), y: st.y + 2}; st.poo = false; POOS.push(o); addPoo(o); }
     if (mode === 'rest'){ img.src = picOf(c, 'rest'); el.querySelector('.bub').textContent = '💤'; st.until = t + 5000; return; }
     el.querySelector('.bub').textContent = '';
@@ -754,15 +769,17 @@ function stepPets(){
     const [x, y] = spot(next), d = Math.hypot(x - st.x, y - st.y), ms = d / (run ? rnd(62, 80) : rnd(26, 38)) * 1000;
     el.classList.toggle('flip', x < st.x); el.classList.add(run ? 'run' : 'walk');
     img.src = picOf(c, atWork ? 'work' : run ? 'run1' : 'walk');
-    if (run && artOfC(c, 'run2') !== artOfC(c, 'idle')) el.dataset.run = 1;
+    if (!atWork && artOfC(c, 'run2') !== artOfC(c, 'idle')) el.dataset[run ? 'run' : 'walk'] = 1;
     el.style.transitionDuration = ms + 'ms'; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.zIndex = Math.round(y);
     st.node = next; st.x = x; st.y = y; st.until = t + ms + 100;
   });
 }
 setInterval(() => { if (tab === 'village' && !document.hidden) stepPets(); }, 400);
-let runF = 0;      // 달리는 아이는 그림 두 장을 번갈아
+let runF = 0, walkF = 0;      // 달리는 아이는 그림 두 장을 번갈아
 setInterval(() => { if (tab !== 'village' || document.hidden) return; runF ^= 1;
-  document.querySelectorAll('#mapIn .pet[data-run]').forEach(el => { const c = getC(el.dataset.pet); if (c) el.querySelector('img').src = picOf(c, runF ? 'run2' : 'run1'); }); }, 170);
+  document.querySelectorAll('#mapIn .pet[data-run]').forEach(el => { const c = getC(el.dataset.pet); if (c) el.querySelector('img').src = picOf(c, runF ? 'run2' : 'run1'); });
+  if (++walkF % 2) return;       // 걷기는 다리 벌린 그림과 모은 그림을 천천히 번갈아
+  document.querySelectorAll('#mapIn .pet[data-walk]').forEach(el => { const c = getC(el.dataset.pet); if (c) el.querySelector('img').src = picOf(c, walkF % 4 ? 'run2' : 'walk'); }); }, 170);
 
 let tickN = 0;
 setInterval(() => { if (document.hidden) return; settle(); tickN++;
