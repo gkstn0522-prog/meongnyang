@@ -144,7 +144,7 @@ const SPECIES = [
   {id:7, art:'D09', name:'웰시코기', kind:'dog', type:'양치기', rarity:'normal', w:[.28,.24,.26,.22], labels:[263,264], hint:'짧은 다리, 큰 엉덩이'},
   {id:8, art:'D10', name:'골든 리트리버', kind:'dog', type:'사냥', rarity:'normal', w:[.30,.26,.24,.20], labels:[207], hint:'한강공원이나 애견 놀이터'},
   {id:9, art:'D14', name:'비글', kind:'dog', type:'사냥', rarity:'normal', w:[.24,.26,.20,.30], labels:[162], hint:'냄새를 따라 달리는 사냥개'},
-  {id:10, art:'D21', name:'시베리안 허스키', kind:'dog', type:'북극', rarity:'normal', w:[.30,.26,.22,.22], labels:[250,248,249], hint:'파란 눈의 썰매견'},
+  {id:10, art:'D21', name:'시베리안 허스키', kind:'dog', type:'북극', rarity:'normal', w:[.30,.26,.22,.22], labels:[250], near:{248:.6}, hint:'파란 눈의 썰매견'},
   {id:11, art:'C01', name:'코숏 치즈', kind:'cat', type:'사냥', rarity:'common', w:[.24,.28,.20,.28], pattern:'치즈', hint:'노란 줄무늬 길고양이'},
   {id:12, art:'C02', name:'코숏 고등어', kind:'cat', type:'사냥', rarity:'common', w:[.24,.28,.20,.28], pattern:'고등어', hint:'고등어처럼 줄무늬가 있는 고양이'},
   {id:13, art:'C03', name:'코숏 턱시도', kind:'cat', type:'수호', rarity:'common', w:[.26,.24,.26,.24], pattern:'턱시도', hint:'검은 몸에 흰 가슴과 발'},
@@ -153,9 +153,80 @@ const SPECIES = [
   {id:16, art:'C08', name:'코숏 올블랙', kind:'cat', type:'수호', rarity:'normal', w:[.22,.28,.22,.28], pattern:'올블랙', night:true, hint:'밤에 더 강한 까만 고양이'},
   {id:17, art:'C17', name:'코숏 올화이트', kind:'cat', type:'반려', rarity:'rare', w:[.26,.22,.24,.28], pattern:'올화이트', hint:'온몸이 새하얀 고양이'},
   {id:18, art:'C18', name:'코숏 회색', kind:'cat', type:'수호', rarity:'rare', w:[.26,.24,.28,.22], pattern:'회색', hint:'은빛 회색 털'},
-  {id:19, art:'C12', name:'페르시안', kind:'cat', type:'반려', rarity:'normal', w:[.30,.20,.28,.22], labels:[283], hint:'긴 털과 납작한 얼굴'},
-  {id:20, art:'C15', name:'샴', kind:'cat', type:'수호', rarity:'normal', w:[.22,.26,.22,.30], labels:[284], hint:'얼굴·귀·발끝만 진한 색'},
+  {id:19, art:'C12', name:'페르시안', kind:'cat', type:'반려', rarity:'normal', w:[.30,.20,.28,.22], labels:[283], fit:['pers','올화이트'], hint:'긴 털과 납작한 얼굴'},
+  {id:20, art:'C15', name:'샴', kind:'cat', type:'수호', rarity:'normal', w:[.22,.26,.22,.30], labels:[284], fit:['siam'], hint:'얼굴·귀·발끝만 진한 색'},
 ];
+// 21번부터: [번호, 그림, 이름, 타입, 희귀도, 바로 알아보는 라벨, 닮은 라벨(가중치), 조건, 힌트]
+// 무료 AI 모델(ImageNet)에 없는 견종은 '닮은 라벨'로 후보에만 올리고, 사용자가 골라서 확정합니다.
+const MORE_DOGS = [
+  [21,'D04','비숑 프리제','반려','normal',[],{265:.8,266:.8,267:.4,153:.5},'white','솜사탕처럼 동그란 하얀 머리'],
+  [22,'D07','진돗개','수호','normal',[],{273:.9,222:.5,270:.5,253:.4,248:.3,174:.3},'','쫑긋한 귀와 말린 꼬리, 시골 마당의 터줏대감'],
+  [23,'D11','래브라도 리트리버','사냥','normal',[208],{},'','짧은 털의 듬직한 안내견'],
+  [24,'D12','시바견','사냥','normal',[],{273:.8,253:.6,274:.5,263:.35,261:.2},'warm','웃는 얼굴에 볼이 하얀 여우상'],
+  [25,'D13','닥스훈트','사냥','normal',[],{165:.7,161:.6,168:.6,163:.4,159:.4,237:.35,162:.25},'','허리가 길고 다리가 짧아요'],
+  [26,'D15','프렌치 불독','반려','normal',[245],{},'','박쥐 같은 큰 귀'],
+  [27,'D16','미니어처 슈나우저','사냥','normal',[196],{198:.7,197:.5},'','할아버지 수염과 눈썹'],
+  [28,'D17','재패니즈 스피츠','반려','normal',[],{258:.7,259:.6,222:.5,248:.3},'white','새하얗고 뾰족한 귀의 작은 솜뭉치'],
+  [29,'D18','퍼그','반려','normal',[254],{},'','주름진 까만 얼굴'],
+  [30,'D19','보더콜리','양치기','normal',[232],{231:.3},'','원반을 쫓는 똑똑이'],
+  [31,'D20','사모예드','북극','rare',[258],{},'','늘 웃는 하얀 구름'],
+  [32,'D22','이탈리안 그레이하운드','사냥','rare',[171],{},'','가늘고 긴 다리, 옷을 자주 입어요'],
+  [33,'D23','파피용','반려','normal',[157],{},'','나비 날개 같은 귀'],
+  [34,'D24','미니어처 핀셔','수호','normal',[237],{},'','작은 도베르만처럼 생겼어요'],
+  [35,'D25','잭 러셀 테리어','사냥','normal',[],{188:.7,158:.6,166:.4,167:.4,253:.3,162:.25},'white','흰 몸에 갈색 얼굴, 지치지 않는 에너지'],
+  [36,'D26','페키니즈','반려','normal',[154],{152:.4},'','사자 갈기를 두른 납작코'],
+  [37,'D27','셰틀랜드 쉽독','양치기','normal',[230],{231:.6},'','작은 콜리, 풍성한 목털'],
+  [38,'D28','코카 스파니엘','사냥','normal',[219],{217:.4,220:.4},'','길고 곱슬한 귀'],
+  [39,'D29','보스턴 테리어','반려','normal',[195],{},'','턱시도를 입은 신사'],
+  [40,'D30','잉글리시 불독','수호','rare',[],{243:.7,242:.5,245:.4,179:.4,180:.4,195:.25},'','처진 볼살과 떡 벌어진 어깨'],
+  [41,'D31','도베르만','수호','rare',[236],{},'','검고 날렵한 경비견'],
+  [42,'D32','저먼 셰퍼드','수호','normal',[235],{225:.6},'','경찰견으로 유명해요'],
+  [43,'D33','알래스칸 말라뮤트','북극','rare',[249],{248:.4},'','허스키보다 크고 듬직해요'],
+  [44,'D34','차우차우','수호','rare',[260],{},'','파란 혀를 가진 곰돌이'],
+  [45,'D35','샤페이','수호','rare',[],{243:.6,180:.4,179:.4,242:.3,254:.3,260:.25},'','온몸이 쭈글쭈글'],
+  [46,'D36','베들링턴 테리어','사냥','rare',[181],{},'','아기 양처럼 생긴 강아지'],
+  [47,'D37','휘핏','사냥','rare',[172],{176:.3},'','날씬한 달리기 선수'],
+  [48,'D38','카바리에 킹 찰스 스파니엘','반려','normal',[156],{218:.3},'','갈색 귀와 순한 눈망울'],
+  [49,'D39','오스트레일리안 셰퍼드','양치기','rare',[],{231:.6,232:.45,240:.4,212:.4,230:.35},'','얼룩덜룩한 회색 털과 오드아이'],
+  [50,'D40','풍산개','북극','rare',[],{222:.9,270:.9,258:.35,257:.3},'white','호랑이도 잡는다는 하얀 사냥개'],
+  [51,'D41','삽살개','수호','rare',[],{226:.9,229:.8,200:.6,202:.5,204:.4,228:.3},'','눈을 덮는 긴 털, 귀신 쫓는 개'],
+  [52,'D42','버니즈 마운틴 독','양치기','rare',[239],{238:.6,240:.4,241:.4},'','검정·흰색·갈색 삼색의 큰 덩치'],
+  [53,'D43','그레이트 피레니즈','수호','rare',[257],{222:.4},'','북극곰만 한 하얀 개'],
+  [54,'D44','로트와일러','수호','rare',[234],{},'','검은 몸에 갈색 눈썹'],
+  [55,'D45','그레이트 데인','수호','rare',[246],{},'','세상에서 가장 키 큰 개'],
+  [56,'D46','아프간 하운드','사냥','epic',[160],{},'','찰랑이는 긴 머리카락'],
+  [57,'D47','보르조이','사냥','epic',[169],{},'','끝없이 긴 얼굴'],
+  [58,'D48','세인트 버나드','수호','epic',[247],{},'','눈 속 구조견'],
+  [59,'D49','코몬도르','양치기','epic',[228],{},'','대걸레처럼 꼬인 털'],
+  [60,'D50','티베탄 마스티프','수호','epic',[244],{256:.3,255:.3},'','사자 갈기를 가진 거대한 개'],
+];
+// 고양이 품종은 무료 AI 모델이 거의 구분하지 못해서, 털 무늬로 코숏을 정한 뒤 품종묘면 사용자가 고릅니다 (fit = 먼저 보여 줄 조건)
+const MORE_CATS = [
+  [61,'C05','코숏 고등어화이트','사냥','common',{pattern:'고등어화이트'},'줄무늬 등에 하얀 배와 양말'],
+  [62,'C07','코숏 카오스','수호','normal',{pattern:'카오스'},'검정과 주황이 뒤섞인 털'],
+  [63,'C09','러시안 블루','수호','rare',{fit:['회색']},'은빛 회색 털과 초록 눈'],
+  [64,'C10','브리티시 숏헤어','반려','rare',{fit:['회색']},'통통한 볼의 회색 곰돌이'],
+  [65,'C11','스코티시 폴드','반려','rare',{fit:['치즈','회색','고등어']},'앞으로 접힌 귀'],
+  [66,'C13','먼치킨','반려','rare',{fit:['고등어','고등어화이트','치즈']},'다리가 아주 짧아요'],
+  [67,'C14','아메리칸 숏헤어','사냥','normal',{fit:['고등어','egy','회색']},'은색 바탕에 소용돌이 무늬'],
+  [68,'C16','랙돌','반려','rare',{fit:['siam','long']},'안으면 인형처럼 축 늘어져요'],
+  [69,'C19','벵갈','사냥','rare',{fit:['egy','치즈','고등어']},'표범 같은 점무늬'],
+  [70,'C20','메인쿤','수호','rare',{fit:['long','고등어']},'귀 끝 털이 솟은 거대한 고양이'],
+  [71,'C21','노르웨이숲','북극','rare',{fit:['long','고등어화이트']},'풍성한 목털과 큰 꼬리'],
+  [72,'C22','터키시 앙고라','반려','rare',{fit:['올화이트','pers']},'비단 같은 하얀 긴 털'],
+  [73,'C23','아비시니안','사냥','rare',{fit:['치즈','egy']},'무늬 없는 붉은 갈색 털과 큰 귀'],
+  [74,'C24','엑조틱 숏헤어','반려','rare',{fit:['pers','치즈']},'털이 짧은 페르시안'],
+  [75,'C25','스핑크스','수호','rare',{fit:['올화이트','치즈']},'털이 없는 고양이'],
+  [76,'C26','시베리안','북극','rare',{fit:['long','고등어']},'추위에 강한 세 겹 털'],
+  [77,'C27','데본렉스','반려','rare',{fit:['고등어','회색']},'곱슬 털과 요정 같은 큰 귀'],
+  [78,'C28','셀커크렉스','양치기','rare',{fit:['pers','올화이트','치즈']},'양처럼 곱슬곱슬한 털'],
+  [79,'C29','버만','수호','rare',{fit:['siam','long']},'샴 무늬에 하얀 장갑'],
+  [80,'C30','이집션 마우','사냥','rare',{fit:['egy','회색','고등어']},'은색 털에 타고난 점무늬'],
+];
+const TW = {반려:[.26,.22,.22,.30], 사냥:[.24,.28,.20,.28], 수호:[.30,.24,.28,.18], 양치기:[.26,.24,.24,.26], 북극:[.30,.26,.24,.20]};
+for (const [id, art, name, type, rarity, labels, near, gate, hint] of MORE_DOGS) SPECIES.push({id, art, name, kind:'dog', type, rarity, w:TW[type], labels, near, gate, hint});
+for (const [id, art, name, type, rarity, x, hint] of MORE_CATS) SPECIES.push({id, art, name, kind:'cat', type, rarity, w:TW[type], ...x, hint});
+SPECIES.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'dog' ? -1 : 1) || a.art.localeCompare(b.art)).forEach((s, i) => s.no = i + 1);   // 도감 번호 = 그림 번호 순서
 const MIX = {id:0, art:'MIX', name:'믹스견', kind:'dog', type:'반려', rarity:'common', w:[.25,.25,.25,.25], hint:'견종을 확신하지 못하면 믹스견으로 등록돼요'};
 const byId = id => id === 0 ? MIX : SPECIES.find(s => s.id === id);
 const DOG_LABEL_KO = {151:'치와와',153:'말티즈',155:'시츄',157:'파피용',162:'비글',187:'요크셔테리어',207:'골든 리트리버',208:'래브라도 리트리버',212:'잉글리시 세터',215:'브리타니',219:'코카 스파니엘',229:'올드 잉글리시 쉽독',230:'셰틀랜드 쉽독',232:'보더콜리',235:'저먼 셰퍼드',236:'도베르만',237:'미니어처 핀셔',245:'프렌치 불독',248:'에스키모견',249:'말라뮤트',250:'시베리안 허스키',252:'아펜핀셔',253:'바센지',254:'퍼그',256:'뉴펀들랜드',257:'그레이트 피레니즈',258:'사모예드',259:'포메라니안',260:'차우차우',261:'키스혼드',263:'웰시코기',264:'웰시코기',265:'토이 푸들',266:'미니어처 푸들',267:'스탠더드 푸들',268:'멕시칸 헤어리스',152:'재패니즈 친',154:'페키니즈',156:'블레넘 스파니엘',158:'토이 테리어',171:'이탈리안 그레이하운드',172:'휘핏',196:'미니어처 슈나우저',199:'스카치 테리어',200:'티베탄 테리어',203:'웨스트 하이랜드 화이트 테리어',204:'라사압소',251:'달마시안',185:'노퍽 테리어',186:'노리치 테리어',192:'케언 테리어',193:'오스트레일리안 테리어',181:'베들링턴 테리어',220:'서식스 스파니엘',160:'아프간 하운드',169:'보르조이',247:'세인트 버나드',246:'그레이트 데인',234:'로트와일러',228:'코몬도르',244:'티베탄 마스티프'};
@@ -247,11 +318,13 @@ function colorStats(canvas, box){
 }
 function catPattern(f){
   if (f.orange > .10 && f.dark > .10 && f.white > .10) return '삼색이';
+  if (f.orange > .10 && f.dark > .25 && f.white < .08) return '카오스';
   if (f.orange > .22) return '치즈';
   if (f.dark > .60) return '올블랙';
   if (f.white > .60) return '올화이트';
   if (f.dark > .18 && f.white > .18) return f.dark > f.white ? '턱시도' : '젖소';
   if (f.gray > .45 && f.brown < .15) return '회색';
+  if (f.white > .20 && f.brown + f.gray > .25) return '고등어화이트';
   return '고등어';
 }
 function dogColor(f){
@@ -320,11 +393,15 @@ async function analyze(frames){
   else if (area < .05) out.reason = 'small';
 
   if (kind === 'dog'){
-    const scored = SPECIES.filter(s => s.kind==='dog').map(s => ({s, score:s.labels.reduce((t,i)=>t+p[i],0)})).sort((x,y)=>y.score-x.score);
-    out.candidates = scored.slice(0,3).filter(c => c.score > .05);
-    const best = scored[0];
-    if (best.score >= NEED[best.s.rarity]){ out.status='ok'; out.pick=best.s; out.conf=best.score; }
-    else if (best.score >= .3){ out.status='choose'; out.conf=best.score; }
+    const GATE = {white: f.white > .3, warm: f.orange + f.brown > .15};
+    const scored = SPECIES.filter(s => s.kind==='dog').map(s => { const direct = s.labels.reduce((t,i)=>t+p[i],0);
+      const near = Object.entries(s.near || {}).reduce((t,[i,w])=>t+p[i]*w,0) * (s.gate && !GATE[s.gate] ? .3 : 1);
+      return {s, direct, score: direct + near}; }).sort((x,y)=>y.score-x.score);
+    out.candidates = scored.slice(0,3).filter(c => c.score > .08);
+    const best = scored[0], rival = scored[1];
+    // 바로 알아보는 라벨로 충분히 확실하고, 닮은 견종 후보가 바짝 붙어 있지 않을 때만 자동 확정
+    if (best.direct >= NEED[best.s.rarity] && rival.score < best.score * .6){ out.status='ok'; out.pick=best.s; out.conf=best.score; out.candidates = [best]; }
+    else if (best.score >= .3){ out.status='choose'; out.conf=Math.min(1, best.score); }
     else {
       out.status='mix'; out.pick=MIX; out.conf=a ? a.score : dogSum;
       const breeds = []; for (let i=151;i<=268;i++) breeds.push([i,p[i]]); breeds.sort((x,y)=>y[1]-x[1]);
@@ -337,6 +414,10 @@ async function analyze(frames){
     else if (p[284] >= Math.max(.25, catSum*.5)){ out.status='ok'; out.pick=byId(20); out.color = dogColor(f); }
     else { out.status='ok'; out.pattern = catPattern(f); out.pick = SPECIES.find(s => s.pattern === out.pattern); out.color = null; }
     out.candidates = [{s:out.pick, score:out.conf}];
+    const sig = new Set([out.pattern || catPattern(f)]);
+    if (p[284] >= .2) sig.add('siam'); if (p[283] >= .2) sig.add('pers'); if (p[283] >= .06 || p[287] >= .05) sig.add('long'); if (p[285] >= .35) sig.add('egy');
+    const breeds = SPECIES.filter(s => s.kind === 'cat' && s.fit && s !== out.pick).map(s => ({s, n: s.fit.filter(k => sig.has(k)).length})).sort((a, b) => b.n - a.n);
+    out.alts = breeds.filter(b => b.n).slice(0, 6).map(b => b.s); out.altsMore = breeds.map(b => b.s).filter(s => !out.alts.includes(s));
   }
   return finish(out, area);
 }
@@ -442,12 +523,12 @@ async function process(frames, fromGallery){
   const photo = thumb(r.main, r.det && r.det.box);
   const dbg = S.admin.on && S.admin.debug ? `<div class="dbg">개 합계 ${(r.dogSum*100).toFixed(1)}% · 고양이 합계 ${(r.catSum*100).toFixed(1)}%\n상위: ${r.top5.join(' / ')}\n후보: ${r.candidates.map(c=>c.s.name+' '+(c.score*100).toFixed(1)+'%').join(' / ') || '-'}\n찾기: ${r.det ? (r.det.label==='dog'?'개':'고양이')+' '+(r.det.score*100).toFixed(0)+'% · 화면의 '+(r.det.area*100).toFixed(0)+'%' : '못 찾음'} · ${r.frames}장 × 반전 = ${r.views}번 판단\n색: ${Object.entries(r.f).map(([k,v])=>k+' '+(v*100).toFixed(0)).join(' ')}\n품질 ${r.quality} (선명도 ${(r.sharp*100).toFixed(0)}, 크기 ${(r.sizeScore*100).toFixed(0)})${r.reason?'\n사진 상태: '+r.reason:''}</div>` : '';
   const ctx = {r, photo, test:fromGallery};
-  if ((r.status === 'fail' || r.reason) && !S.admin.on){
+  if ((r.status === 'fail' || r.reason) && !(S.admin.on && !S.admin.asUser)){
     sheet(`<h2>${r.status === 'fail' ? '인식하지 못했어요' : '조금만 더 잘 찍어 주세요'}</h2><p class="muted">${REASON[r.reason || 'none']} 실패한 촬영은 횟수에 들어가지 않아요.</p><button class="btn" onclick="this.closest('.modal').remove()">다시 찍기</button>`);
     return;
   }
-  if (S.admin.on){
-    const opts = [MIX, ...SPECIES].map(s => `<option value="${s.id}" ${r.pick && r.pick.id===s.id?'selected':''}>${s.id?('No.'+s.id+' '):''}${s.name}</option>`).join('');
+  if (S.admin.on && !S.admin.asUser){
+    const opts = [MIX, ...SPECIES].map(s => `<option value="${s.id}" ${r.pick && r.pick.id===s.id?'selected':''}>${s.id?('No.'+s.no+' '):''}${s.name}</option>`).join('');
     const mm = sheet(`<h2>관리자 확인</h2><img src="${photo}" style="width:120px;border-radius:10px">
       <p class="muted">인식 결과: <b>${r.status==='fail'?'실패':(r.pick?r.pick.name:'후보 선택 필요')}</b></p>
       <label class="muted">종 (직접 바꾸면 테스트 개체로 표시)</label><select id="admSp">${r.pick?'':'<option value="">- 선택 -</option>'}${opts}</select>
@@ -465,6 +546,17 @@ async function process(frames, fromGallery){
   if (r.status === 'choose'){
     const mm = sheet(`<h2>어떤 아이인가요?</h2><img src="${photo}" style="width:120px;border-radius:10px"><p class="muted">AI가 확신하지 못했어요. 가장 비슷한 쪽을 골라 주세요.</p>
       <div class="row">${r.candidates.map(c=>`<button class="btn sub" data-id="${c.s.id}">${c.s.name}</button>`).join('')}<button class="btn sub" data-id="0">믹스견</button></div>`);
+    mm.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { mm.remove(); capture(byId(+b.dataset.id), ctx); });
+    return;
+  }
+  if (r.pick.kind === 'cat' && r.alts){
+    const btn = s => `<button class="btn sub" data-id="${s.id}" style="margin:3px">${s.name}</button>`;
+    const mm = sheet(`<h2>고양이를 찾았어요!</h2><img src="${photo}" style="width:120px;border-radius:10px"><p>AI가 보기엔 <b>${esc(r.pick.name)}</b> 같아요.</p>
+      <button class="btn" data-id="${r.pick.id}" style="width:100%">이대로 데려오기</button>
+      <p class="muted" style="margin-top:14px">품종묘라면 골라 주세요. 털 무늬만으로는 품종을 알아보기 어려워서 직접 알려 주셔야 해요.</p>
+      <div>${r.alts.map(btn).join('')}</div>
+      <button class="btn sub" id="moreB" style="margin-top:6px">다른 품종 보기</button><div id="moreL" hidden>${r.altsMore.map(btn).join('')}</div>`);
+    mm.querySelector('#moreB').onclick = e => { e.target.hidden = true; mm.querySelector('#moreL').hidden = false; };
     mm.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { mm.remove(); capture(byId(+b.dataset.id), ctx); });
     return;
   }
@@ -519,7 +611,7 @@ function creatureHTML(c, pose = 'idle'){
 const ART = window.__ART || {};   // 빌드할 때 web/art 를 읽어 넣어 줍니다
 const artOf = (spId, pose) => { const code = byId(spId).art; for (const p of [pose, 'idle']) if (ART[`${code}_${p}`]) return 'art/' + ART[`${code}_${p}`]; return null; };
 // 믹스견은 가장 닮은 견종의 그림을 씁니다 (MIX 그림이 있으면 닮은 견종이 없을 때 사용)
-const NAME_ART = {'말티즈':'D01','푸들':'D02','포메라니안':'D03','비숑 프리제':'D04','치와와':'D05','시츄':'D06','진돗개':'D07','요크셔테리어':'D08','웰시코기':'D09','골든 리트리버':'D10','래브라도 리트리버':'D11','시바견':'D12','닥스훈트':'D13','비글':'D14','프렌치 불독':'D15','미니어처 슈나우저':'D16','재패니즈 스피츠':'D17','퍼그':'D18','보더콜리':'D19','사모예드':'D20','시베리안 허스키':'D21','에스키모견':'D21','이탈리안 그레이하운드':'D22','파피용':'D23','미니어처 핀셔':'D24','잭 러셀 테리어':'D25','토이 테리어':'D25','페키니즈':'D26','셰틀랜드 쉽독':'D27','코카 스파니엘':'D28','보스턴 테리어':'D29','잉글리시 불독':'D30','도베르만':'D31','저먼 셰퍼드':'D32','알래스칸 말라뮤트':'D33','차우차우':'D34','샤페이':'D35','베들링턴 테리어':'D36','휘핏':'D37','카바리에 킹 찰스 스파니엘':'D38','블레넘 스파니엘':'D38','오스트레일리안 셰퍼드':'D39','풍산개':'D40','삽살개':'D41','버니즈 마운틴 독':'D42'};
+const NAME_ART = {'말티즈':'D01','푸들':'D02','포메라니안':'D03','비숑 프리제':'D04','치와와':'D05','시츄':'D06','진돗개':'D07','요크셔테리어':'D08','웰시코기':'D09','골든 리트리버':'D10','래브라도 리트리버':'D11','시바견':'D12','닥스훈트':'D13','비글':'D14','프렌치 불독':'D15','미니어처 슈나우저':'D16','재패니즈 스피츠':'D17','퍼그':'D18','보더콜리':'D19','사모예드':'D20','시베리안 허스키':'D21','에스키모견':'D21','이탈리안 그레이하운드':'D22','파피용':'D23','미니어처 핀셔':'D24','잭 러셀 테리어':'D25','토이 테리어':'D25','페키니즈':'D26','셰틀랜드 쉽독':'D27','코카 스파니엘':'D28','보스턴 테리어':'D29','잉글리시 불독':'D30','도베르만':'D31','저먼 셰퍼드':'D32','알래스칸 말라뮤트':'D33','차우차우':'D34','샤페이':'D35','베들링턴 테리어':'D36','휘핏':'D37','카바리에 킹 찰스 스파니엘':'D38','블레넘 스파니엘':'D38','오스트레일리안 셰퍼드':'D39','풍산개':'D40','삽살개':'D41','버니즈 마운틴 독':'D42','그레이트 피레니즈':'D43','로트와일러':'D44','그레이트 데인':'D45','아프간 하운드':'D46','보르조이':'D47','세인트 버나드':'D48','코몬도르':'D49','티베탄 마스티프':'D50'};
 function codeOf(c){
   if (c.sp !== 0) return byId(c.sp).art;
   for (const n of c.mixOf || []){ const k = Object.keys(NAME_ART).find(k => n === k || n.includes(k) || k.includes(n)); if (k && ART[NAME_ART[k] + '_idle']) return NAME_ART[k]; }
@@ -790,8 +882,8 @@ setInterval(() => { if (document.hidden) return; settle(); tickN++;
 function renderDex(){
   const found = SPECIES.filter(s => S.dex[s.id]).length;
   const cell = s => { const d = S.dex[s.id];
-    return d ? `<div class="cell"><img src="${artOf(s.id, 'idle') || d.photo}"><span class="no">${s.id||'-'}</span><span class="pt">${TYPES[s.type]}</span><div class="nm">${esc(s.name)}</div><div class="muted">최고 ${d.best} · ${d.count}마리</div></div>`
-             : `<div class="cell" data-hint="${esc(s.hint)}">${artOf(s.id, 'idle') ? `<div class="ph"><img class="sil" src="${artOf(s.id, 'idle')}"></div>` : '<div class="ph">?</div>'}<span class="no">${s.id}</span><div class="nm">???</div><div class="muted">${s.kind==='dog'?'강아지':'고양이'} · ${RARITY[s.rarity].n}</div></div>`; };
+    return d ? `<div class="cell"><img src="${artOf(s.id, 'idle') || d.photo}"><span class="no">${s.no||'-'}</span><span class="pt">${TYPES[s.type]}</span><div class="nm">${esc(s.name)}</div><div class="muted">최고 ${d.best} · ${d.count}마리</div></div>`
+             : `<div class="cell" data-hint="${esc(s.hint)}">${artOf(s.id, 'idle') ? `<div class="ph"><img class="sil" src="${artOf(s.id, 'idle')}"></div>` : '<div class="ph">?</div>'}<span class="no">${s.no}</span><div class="nm">???</div><div class="muted">${s.kind==='dog'?'강아지':'고양이'} · ${RARITY[s.rarity].n}</div></div>`; };
   const next = SPECIES.find(s => !S.dex[s.id]);
   view.innerHTML = `<h2>도감 ${found}/${SPECIES.length}</h2>
     ${next ? `<div class="card">💡 <b>오늘의 힌트</b><br><span class="muted">${esc(next.hint)} (${next.kind==='dog'?'강아지':'고양이'})</span></div>` : '<div class="card">🏆 도감을 모두 채웠어요!</div>'}
@@ -877,6 +969,7 @@ function renderSet(){
     ${a.on ? `<div class="card"><b>관리자 모드</b>
       <label class="row" style="margin-top:10px;align-items:center"><input type="checkbox" id="aLim" ${a.noLimit?'checked':''}> 하루 포획 제한 끄기</label>
       <label class="row" style="margin-top:6px;align-items:center"><input type="checkbox" id="aDbg" ${a.debug?'checked':''}> 인식 상세 정보 보기</label>
+      <label class="row" style="margin-top:6px;align-items:center"><input type="checkbox" id="aUsr" ${a.asUser?'checked':''}> 일반 사용자 화면으로 시험 (종 직접 고르기 끔)</label>
       <div class="row" style="margin-top:10px">
         <button class="btn sub" id="aDay">📅 날짜 하루 넘기기 (+${a.dayOffset})</button>
         <button class="btn sub" id="aCoin">${IC.coin} 코인 +1,000</button>
@@ -891,6 +984,7 @@ function renderSet(){
   if (a.on){
     $('#aLim').onchange = e => { a.noLimit = e.target.checked; save(); };
     $('#aDbg').onchange = e => { a.debug = e.target.checked; save(); };
+    $('#aUsr').onchange = e => { a.asUser = e.target.checked; save(); };
     $('#aDay').onclick = () => { a.dayOffset++; save(); renderSet(); toast('하루가 지났어요: ' + today()); };
     $('#aCoin').onclick = () => { S.coins += 1000; save(); header(); };
     $('#aFood').onclick = () => { S.food.good += 10; save(); toast('고급 먹이 +10'); };
