@@ -12,6 +12,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 POSES = ['idle', 'work', 'rest', 'happy']
+MOTION = ['walk', None, 'run1', 'run2', 'eat', 'poop']   # 걷기2는 걷기1과 같아서 쓰지 않습니다
 OUT = os.path.join(os.path.dirname(__file__), '..', 'web', 'art')
 
 def find_cells(im):
@@ -60,6 +61,22 @@ def main(kind, path, names):
         for row, code in zip(rows, names):
             for b, pose in zip(row[-4:], POSES):       # 이름 칸이 흰색이어도 뒤의 4칸만 씁니다
                 save(*cut(crop(b)), f'{code}_{pose}', 256, 1.08)
+            print('완료', code)
+    elif kind == 'motion':                              # 한 줄 = 한 종, 6칸: 걷기1 걷기2 달리기1 달리기2 먹기 배변
+        for row, code in zip(rows, names):
+            if code == '-': continue
+            if len(row) >= 6: cells = [cut(crop(b)) for b in row[-6:]]
+            else:                                       # 칸 구분 없이 한 줄로 이어진 시트: 덩어리 6개로 나눔
+                rgba, alpha = cut(crop(max(row, key=lambda b: b[2] - b[0])))
+                l2, n = ndi.label(ndi.binary_dilation(alpha, iterations=7))
+                parts = sorted((s for s in ndi.find_objects(l2) if (s[0].stop - s[0].start) * (s[1].stop - s[1].start) > 6000), key=lambda s: s[1].start)
+                assert len(parts) == 6, (code, len(parts))
+                cells = []
+                for i, s in enumerate(parts, 1):
+                    sub = np.zeros_like(alpha); sub[s] = alpha[s] & (l2[s] == l2[s].max())
+                    sub = alpha & (l2 == l2[s][alpha[s]].flat[0]); cells.append((rgba, sub))
+            for (rgba, alpha), pose in zip(cells, MOTION):
+                if pose: save(rgba, alpha, f'{code}_{pose}', 128, 1.08)
             print('완료', code)
     else:
         cells = [b for row in rows for b in row]

@@ -93,6 +93,8 @@
   .pet.ph img{object-fit:cover;border-radius:50%;border:2px solid #fffaf0}
   .pet.flip img{transform:scaleX(-1)}
   .pet.walk img{animation:bob .45s ease-in-out infinite}
+  .pet.run img{animation:bob .22s ease-in-out infinite}
+  .poo{position:absolute;margin:-14px 0 0 -9px;font-size:17px;cursor:pointer;filter:drop-shadow(0 1px 1px rgba(60,50,30,.3));animation:pulse 1.4s infinite}
   .pet.hop img{animation:hop .5s ease-out 2}
   .pet .bub{position:absolute;left:50%;top:-8px;transform:translateX(-50%);font-size:13px;pointer-events:none}
   @keyframes bob{50%{translate:0 -3px}}
@@ -573,10 +575,12 @@ function harvest(k){
   for (const r in st){ const n = Math.floor(st[r]); if (n > 0){ got[r] = n; st[r] -= n; } }
   give(got); return got;
 }
+const FED = new Map();   // 방금 밥 먹은 아이 → 먹는 그림을 잠깐 보여 줌
+const eating = c => (FED.get(c.uid) || 0) > Date.now();
 function feed(c, k){
   if (!S.food[k]) { toast('먹이가 없어요. 상점에서 살 수 있어요.'); return null; }
   if (c.lv >= MAX_LV && energyOf(c) >= 100) { toast('배가 불러요'); return null; }
-  S.food[k]--; c.energy = Math.min(100, energyOf(c) + FEED[k].energy);
+  S.food[k]--; c.energy = Math.min(100, energyOf(c) + FEED[k].energy); FED.set(c.uid, Date.now() + 6000);
   const r = c.lv < MAX_LV ? gainExp(c, FEED[k].exp) : {up:0, grew:false}; save();
   if (r.grew) toast(`🌟 ${STAGE_NAME(c)} 단계로 성장했어요!`); else if (r.up) toast(`레벨 업! Lv ${c.lv}`); else toast(`기력 +${FEED[k].energy}`);
   return r;
@@ -647,7 +651,7 @@ function pickWorker(k){
 function workerSheet(uid){
   const c = getC(uid), k = placeOf(uid); if (!c || !k) return;
   const e = energyOf(c), left = e / drainOf(c);
-  const m = sheet(`${creatureHTML(c, e <= 0 ? 'rest' : 'work')}
+  const m = sheet(`${creatureHTML(c, eating(c) ? 'eat' : e <= 0 ? 'rest' : 'work')}
     <div class="card" style="margin-top:10px">${PLACES[k].icon} <b>${PLACES[k].name}</b>에서 ${e <= 0 ? '💤 지쳐서 쉬는 중' : '일하는 중'}
       <div class="muted" style="margin-top:4px">기력 ${Math.floor(e)}/100 · ${e > 0 ? `앞으로 약 ${num(left)}시간 더 일해요` : '먹이를 주거나 일터에서 빼서 쉬게 해 주세요'}</div>${enBar(c)}</div>
     <div class="row"><button class="btn grow" data-f="normal">${IC.normal} 일반 (${S.food.normal}) 기력+${FEED.normal.energy}</button><button class="btn grow" data-f="good">${IC.good} 고급 (${S.food.good}) 기력+${FEED.good.energy}</button></div>
@@ -704,26 +708,38 @@ function mountMap(){
     if (!st){ const node = wn || (byId(c.sp).kind === 'dog' ? 'NW' : 'E'); const [x, y] = spot(node); st = {node, x, y, until: 0}; PETS.set(c.uid, st); }
     const el = document.createElement('div'); el.className = 'pet' + (artOfC(c, 'idle') ? '' : ' ph'); el.dataset.pet = c.uid;
     el.style.left = st.x + 'px'; el.style.top = st.y + 'px'; el.style.zIndex = Math.round(st.y);
-    el.innerHTML = `<img src="${picOf(c, petMode(c) === 'idle' ? 'idle' : petMode(c))}" alt=""><span class="bub">${petMode(c) === 'rest' ? '💤' : ''}</span>`;
+    el.innerHTML = `<img src="${picOf(c, eating(c) ? 'eat' : petMode(c))}" alt=""><span class="bub">${petMode(c) === 'rest' ? '💤' : ''}</span>`;
+    if (eating(c)) st.until = FED.get(c.uid);
     el.querySelector('img').onclick = () => placeOf(c.uid) ? workerSheet(c.uid) : detail(c.uid);
     box.appendChild(el);
   }
+  POOS.forEach(addPoo);
   box.querySelectorAll('[data-go]').forEach(g => g.onclick = () => { const k = g.dataset.go;
     if (k === 'shop') return shop(); if (k === 'dex') return go('dex');
     const el = $('#pl_' + k); if (el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.animate([{boxShadow:'0 0 0 3px #e2b04a'}, {boxShadow:'0 0 0 0 transparent'}], {duration:1200}); } });
+}
+const POOS = [];   // 마을에 떨어진 똥 (치우면 코인). 저장하지 않습니다
+function addPoo(o){
+  const box = $('#mapIn'); if (!box) return;
+  const el = document.createElement('div'); el.className = 'poo'; el.textContent = '💩'; el.style.left = o.x + 'px'; el.style.top = o.y + 'px'; el.style.zIndex = Math.round(o.y) - 1;
+  el.onclick = () => { POOS.splice(POOS.indexOf(o), 1); el.remove(); give({coin: 5}); save(); header(); toast(`깨끗이 치웠어요 ${IC.coin} +5`); };
+  box.appendChild(el);
 }
 function stepPets(){
   const box = $('#mapIn'); if (!box) return; const t = Date.now();
   box.querySelectorAll('.pet').forEach(el => {
     const c = getC(el.dataset.pet), st = PETS.get(el.dataset.pet); if (!c || !st || t < st.until) return;
     const mode = petMode(c), img = el.querySelector('img');
-    el.classList.remove('walk', 'hop');
+    el.classList.remove('walk', 'hop', 'run'); delete el.dataset.run;
+    if (st.poo){ const o = {x: st.x - (el.classList.contains('flip') ? -14 : 14), y: st.y + 2}; st.poo = false; POOS.push(o); addPoo(o); }
     if (mode === 'rest'){ img.src = picOf(c, 'rest'); el.querySelector('.bub').textContent = '💤'; st.until = t + 5000; return; }
     el.querySelector('.bub').textContent = '';
     const k = placeOf(c.uid), wn = k && S.work.places[k].open ? WORK_NODE[k] : null;
     if (!st.moving && Math.random() < (wn ? .25 : .4)){            // 잠깐 멈춰서 쉬거나 폴짝
+      st.moving = true;
+      if (!wn && POOS.length < 4 && Math.random() < .06 && artOfC(c, 'poop') !== artOfC(c, 'idle')){ img.src = picOf(c, 'poop'); st.poo = true; st.until = t + 2600; return; }
       const hop = Math.random() < .3; img.src = picOf(c, hop ? 'happy' : 'idle'); if (hop) el.classList.add('hop');
-      st.moving = true; st.until = t + rnd(1200, 3500); return;
+      st.until = t + rnd(1200, 3500); return;
     }
     st.moving = false;
     let next = st.node;                                              // 일꾼은 일터 근처, 나머지는 길을 따라 산책
@@ -733,14 +749,20 @@ function stepPets(){
         while (q.length){ const [n, first] = q.shift(); if (n === wn){ next = first; break; } if (seen.has(n)) continue; seen.add(n); for (const m of LINKS[n]) q.push([m, first]); } }
       else next = opts[Math.floor(Math.random() * opts.length)];
     }
-    const [x, y] = spot(next), d = Math.hypot(x - st.x, y - st.y), ms = d / rnd(26, 38) * 1000;
-    el.classList.toggle('flip', x < st.x); el.classList.add('walk');
-    img.src = picOf(c, wn && next === wn && st.node === wn ? 'work' : 'idle');
+    const atWork = wn && next === wn && st.node === wn;
+    const run = !atWork && next !== st.node && (wn ? true : Math.random() < .2);     // 일터로 갈 때와 가끔 신나면 달리기
+    const [x, y] = spot(next), d = Math.hypot(x - st.x, y - st.y), ms = d / (run ? rnd(62, 80) : rnd(26, 38)) * 1000;
+    el.classList.toggle('flip', x < st.x); el.classList.add(run ? 'run' : 'walk');
+    img.src = picOf(c, atWork ? 'work' : run ? 'run1' : 'walk');
+    if (run && artOfC(c, 'run2') !== artOfC(c, 'idle')) el.dataset.run = 1;
     el.style.transitionDuration = ms + 'ms'; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.zIndex = Math.round(y);
     st.node = next; st.x = x; st.y = y; st.until = t + ms + 100;
   });
 }
 setInterval(() => { if (tab === 'village' && !document.hidden) stepPets(); }, 400);
+let runF = 0;      // 달리는 아이는 그림 두 장을 번갈아
+setInterval(() => { if (tab !== 'village' || document.hidden) return; runF ^= 1;
+  document.querySelectorAll('#mapIn .pet[data-run]').forEach(el => { const c = getC(el.dataset.pet); if (c) el.querySelector('img').src = picOf(c, runF ? 'run2' : 'run1'); }); }, 170);
 
 let tickN = 0;
 setInterval(() => { if (document.hidden) return; settle(); tickN++;
@@ -794,7 +816,7 @@ function gainExp(c, n){
 function detail(uid){
   const c = S.creatures.find(x => x.uid === uid); if (!c) return;
   const same = S.creatures.filter(x => x.sp === c.sp && x.uid !== c.uid && !x.party);
-  const m = sheet(`${creatureHTML(c)}
+  const m = sheet(`${creatureHTML(c, eating(c) ? 'eat' : 'idle')}
     <div class="muted" style="margin-top:8px">경험치 ${c.exp}/${c.lv>=MAX_LV?'MAX':c.lv*100} · 포획 ${new Date(c.at).toLocaleDateString('ko-KR')}</div>
     <div class="muted" style="margin-top:4px">기력 ${Math.floor(energyOf(c))}/100 · ${placeOf(uid) ? `${PLACES[placeOf(uid)].icon} ${PLACES[placeOf(uid)].name}에서 일하는 중` : '쉬는 중'} · 일솜씨 ${num(workPower(c))}</div>${enBar(c)}
     <div class="row" style="margin-top:12px">

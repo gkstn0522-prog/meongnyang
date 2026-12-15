@@ -14,7 +14,7 @@ const buildId = new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14);
 // web/art 에 넣은 캐릭터 그림 목록을 페이지에 넣어 게임이 알 수 있게 합니다 (예: D01_idle.webp → "D01_idle": "D01_idle.webp")
 const artDir = path.join(root, 'web', 'art');
 const arts = {};
-if (fs.existsSync(artDir)) for (const f of fs.readdirSync(artDir).sort()) { const m = f.match(/^([A-Z]+\d*_(?:idle|work|rest|happy))\.(png|webp)$/); if (m) arts[m[1]] = f; }
+if (fs.existsSync(artDir)) for (const f of fs.readdirSync(artDir).sort()) { const m = f.match(/^([A-Z]+\d*_(?:idle|work|rest|happy|walk|run1|run2|eat|poop))\.(png|webp)$/); if (m) arts[m[1]] = f; }
 console.log('캐릭터 그림:', Object.keys(arts).length + '장');
 
 const html = `<!doctype html>
