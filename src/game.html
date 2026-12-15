@@ -22,7 +22,7 @@
   .row{display:flex;gap:8px;flex-wrap:wrap}
   .grow{flex:1}
   /* camera */
-  #camWrap{position:relative;border-radius:16px;overflow:hidden;background:#1c1915;aspect-ratio:3/4}
+  #camWrap{position:relative;border-radius:16px;overflow:hidden;background:#1c1915;aspect-ratio:3/4;max-height:calc(100vh - 300px);min-height:220px;margin:0 auto}
   #camWrap video,#camWrap img{width:100%;height:100%;object-fit:cover;display:block}
   #camMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#e9e2d4;text-align:center;padding:20px;font-size:14px}
   #frameGuide{position:absolute;inset:18%;border:2px dashed rgba(255,250,240,.6);border-radius:18px;pointer-events:none}
@@ -276,7 +276,21 @@ const freshWork = () => ({ last:0, places:Object.fromEntries(Object.keys(PLACES)
 const SAVE_KEY = 'mn_save_v1';
 const fresh = () => ({ coins:300, mat:0, texp:0, food:{normal:3, good:1}, work:freshWork(), creatures:[], dex:{}, daily:{day:'', total:0, sp:{}}, admin:{on:false, noLimit:false, dayOffset:0, timeOffset:0, debug:true}, fac:{}, att:{day:0, streak:0}, seq:0 });
 let S;
-try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch { S = fresh(); }
+try {
+  // 저장이 일부 깨져 있어도 앱이 멈추지 않게: 모양이 다른 값은 기본값으로 되돌린다
+  const f = fresh(), raw = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') || {};
+  S = f;
+  for (const k in f){
+    const v = raw[k], d = f[k];
+    if (v == null) continue;
+    if (Array.isArray(d)) { if (Array.isArray(v)) S[k] = v; }
+    else if (d && typeof d === 'object') { if (typeof v === 'object' && !Array.isArray(v)) S[k] = Object.assign(d, v); }
+    else if (typeof v === typeof d && (typeof v !== 'number' || isFinite(v))) S[k] = v;
+  }
+  for (const k in raw) if (!(k in f)) S[k] = raw[k];
+  S.creatures = S.creatures.filter(c => c && c.uid && (c.sp === 0 || SPECIES.some(x => x.id === c.sp)));
+  for (const r of ['normal', 'good']) if (!isFinite(S.food[r])) S.food[r] = 0;
+} catch { S = fresh(); }
 { const fw = freshWork(); S.work = S.work || fw; S.work.places = S.work.places || {}; for (const k in PLACES) S.work.places[k] = S.work.places[k] || fw.places[k]; S.admin.timeOffset = S.admin.timeOffset || 0; S.mat = S.mat || 0; S.fac = S.fac || {}; S.att = S.att || {day:0, streak:0}; }
 const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { toast('저장 공간이 부족해요. 보관함을 정리해 주세요.'); } };
 
