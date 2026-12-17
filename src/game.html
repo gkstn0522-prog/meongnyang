@@ -3,13 +3,13 @@
   html,body{margin:0;height:100%;background:#f6f1e7;color:#2b2620;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
   body{display:flex;flex-direction:column;overflow:hidden}
   button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-  #top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px}
+  #top{display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 8px}
   #top h1{font-size:19px;margin:0;letter-spacing:-.5px}
   #top .stat{font-size:13px;color:#6d6457;display:flex;gap:10px}
   #top .stat b{color:#2b2620}
   #admBadge{background:#c0392b;color:#fff;border-radius:6px;padding:1px 6px;font-size:11px}
   main{flex:1;overflow-y:auto;padding:0 14px 16px}
-  nav{display:flex;border-top:1px solid #e3dccd;background:#fffaf0}
+  nav{display:flex;border-top:1px solid #e3dccd;background:#fffaf0;padding-bottom:env(safe-area-inset-bottom,0px)}
   nav button{flex:1;padding:10px 0 12px;font-size:12px;color:#8a8072;display:flex;flex-direction:column;align-items:center;gap:2px}
   nav button .i{font-size:20px}
   nav button.on{color:#2b2620;font-weight:700}
@@ -112,7 +112,7 @@
   .pick img{width:48px;height:48px;border-radius:8px;object-fit:cover}
   .dbg{font-family:ui-monospace,monospace;font-size:11px;background:#2b2620;color:#e9e2d4;border-radius:8px;padding:8px;margin-top:10px;white-space:pre-wrap}
   select,input[type=text],input[type=password]{font:inherit;padding:9px;border-radius:8px;border:1px solid #d6cdbb;background:#fffaf0;width:100%}
-  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2b2620;color:#fffaf0;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:88%;text-align:center}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2b2620;color:#fffaf0;padding:10px 16px;border-radius:10px;font-size:14px;z-index:200;max-width:88%;text-align:center}
   .loader{display:inline-block;width:18px;height:18px;border:3px solid #e9e2d4;border-top-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle}
   @keyframes sp{to{transform:rotate(360deg)}}
 </style>
@@ -267,7 +267,7 @@ const FISH_H = 4, PET_MIN = 30, LOVE_MAX = 100, LOVE_BONUS = .2;
 const MISSIONS = {
   cap:['cap','친구 1마리 데려오기',1,{coin:50}], cap3:['cap','친구 3마리 데려오기',3,{coin:120}], fresh:['fresh','새로운 종 발견하기',1,{good:2}],
   harvest:['harvest','수확 3번 하기',3,{coin:60}], feed:['feed','먹이 3번 주기',3,{coin:50}], poo:['poo','똥 3개 치우기',3,{coin:40}],
-  pet:['pet','쓰다듬기 5번',5,{coin:50}], fac:['fac','마을 시설 1번 이용하기',1,{coin:40}],
+  pet:['pet','쓰다듬기 3번',3,{coin:50}], fac:['fac','마을 시설 1번 이용하기',1,{coin:40}],
 };
 const ATT = [{coin:50},{coin:80},{coin:100},{coin:150},{coin:200},{coin:250},{coin:500, good:3}];   // 출석 1~7일째 (7일마다 반복)
 const freshWork = () => ({ last:0, places:Object.fromEntries(Object.keys(PLACES).map(k => [k, {lv:1, open:PLACES[k].cost === 0, slots:[], store:{coin:0, mat:0, normal:0, good:0}}])) });
@@ -312,13 +312,24 @@ const $ = s => document.querySelector(s);
 const view = $('#view');
 const josa = (w, a, b) => { const c = String(w).charCodeAt(String(w).length-1); return w + ((c >= 0xAC00 && c <= 0xD7A3 && (c-0xAC00)%28) ? a : b); };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function toast(m, ms=2200){ const t = document.createElement('div'); t.className='toast'; t.innerHTML=m; document.body.appendChild(t); setTimeout(()=>t.remove(), ms); }
+function toast(m, ms=2200){ document.querySelectorAll('.toast').forEach(x => x.remove()); const t = document.createElement('div'); t.className='toast'; t.innerHTML=m; document.body.appendChild(t); setTimeout(()=>t.remove(), ms); }
 function header(){ $('#tLv').textContent = tLevel(); $('#tCoin').textContent = S.coins.toLocaleString(); $('#tMat').textContent = S.mat.toLocaleString(); $('#admBadge').hidden = !S.admin.on; }
 let tab = 'village';
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
 function go(t){ tab = t; document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); if (t !== 'cam') stopCam(); render(); }
 function render(){ header(); ({cam:renderCam, village:renderVillage, dex:renderDex, box:renderBox, set:renderSet})[tab](); }
-function sheet(html){ const m = document.createElement('div'); m.className='modal'; m.innerHTML = `<div class="sheet">${html}</div>`; m.onclick = e => { if (e.target === m) m.remove(); }; document.body.appendChild(m); return m; }
+let modalN = 0;
+function sheet(html){ const m = document.createElement('div'); m.className='modal'; m.innerHTML = `<div class="sheet">${html}</div>`; m.onclick = e => { if (e.target === m) m.remove(); };
+  // 새 창을 기존 창들보다 앞(문서 순서)에 넣고 z-index로 위에 보이게: 폰의 뒤로 가기는 문서에서 첫 번째 창을 닫으므로 맨 위 창부터 닫혀요
+  m.style.zIndex = 10 + Math.min(80, ++modalN); document.body.insertBefore(m, document.querySelector('.modal')); return m; }
+// 창이 닫히면(바깥 누르기, 버튼, 폰의 뒤로 가기) m.onClose 를 불러 아래 화면을 새로 그립니다
+new MutationObserver(rs => { for (const r of rs) for (const n of r.removedNodes) if (n.onClose && !n.closedOnce){ n.closedOnce = true; n.onClose(); } }).observe(document.body, {childList:true});
+// 확인 창 (앱 안에서 기본 확인 창은 주소가 같이 떠서 직접 그립니다)
+function ask(html, okLabel, onOk, warn){
+  const m = sheet(`${html}<div class="row" style="margin-top:14px"><button class="btn sub grow" id="askNo">취소</button><button class="btn ${warn ? 'warn' : ''} grow" id="askOk">${okLabel}</button></div>`);
+  m.querySelector('#askNo').onclick = () => m.remove();
+  m.querySelector('#askOk').onclick = () => { m.remove(); onOk(); };
+}
 
 // ───────── 인식 모델 ─────────
 // 1) 물체 찾기 모델(EfficientDet-Lite0)로 사진 속 개·고양이 위치를 찾고
@@ -443,14 +454,14 @@ async function analyze(frames){
       const near = Object.entries(s.near || {}).reduce((t,[i,w])=>t+p[i]*w,0) * (s.gate && !GATE[s.gate] ? .3 : 1);
       return {s, direct, score: direct + near}; }).sort((x,y)=>y.score-x.score);
     out.candidates = scored.slice(0,3).filter(c => c.score > .08);
+    { const breeds = []; for (let i=151;i<=268;i++) breeds.push([i,p[i]]); breeds.sort((x,y)=>y[1]-x[1]);
+      out.mixOf = breeds.slice(0,2).map(([i]) => DOG_LABEL_KO[i] || names[i]); }
     const best = scored[0], rival = scored[1];
     // 바로 알아보는 라벨로 충분히 확실하고, 닮은 견종 후보가 바짝 붙어 있지 않을 때만 자동 확정
     if (best.direct >= NEED[best.s.rarity] && rival.score < best.score * .6){ out.status='ok'; out.pick=best.s; out.conf=best.score; out.candidates = [best]; }
     else if (best.score >= .3){ out.status='choose'; out.conf=Math.min(1, best.score); }
     else {
       out.status='mix'; out.pick=MIX; out.conf=a ? a.score : dogSum;
-      const breeds = []; for (let i=151;i<=268;i++) breeds.push([i,p[i]]); breeds.sort((x,y)=>y[1]-x[1]);
-      out.mixOf = breeds.slice(0,2).map(([i]) => DOG_LABEL_KO[i] || names[i]);
     }
     out.color = dogColor(f);
   } else {
@@ -510,7 +521,7 @@ function renderCam(){
   const d = daily();
   view.innerHTML = `
     <div id="camWrap"><video id="video" playsinline muted></video><div id="frameGuide"></div><div id="camMsg">카메라 준비 중… <span class="loader"></span></div></div>
-    <div class="limits"><span>오늘 포획 <b>${d.total}</b>/${DAILY_TOTAL}${S.admin.on&&S.admin.noLimit?' (제한 꺼짐)':''}</span><span>도감 <b>${Object.keys(S.dex).length}</b>/${SPECIES.length}</span></div>
+    <div class="limits"><span>오늘 포획 <b>${d.total}</b>/${DAILY_TOTAL}${S.admin.on&&S.admin.noLimit?' (제한 꺼짐)':''}</span><span>도감 <b>${SPECIES.filter(s => S.dex[s.id]).length}</b>/${SPECIES.length}</span></div>
     <div id="shutterRow">
       ${S.admin.on ? '<button class="btn sub" id="galBtn">🖼️ 갤러리</button>' : ''}
       <button id="shutter" disabled aria-label="촬영"></button>
@@ -524,7 +535,9 @@ function renderCam(){
 }
 $('#gallery').onchange = async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
-  const img = new Image(); img.src = URL.createObjectURL(file); await img.decode();
+  const img = new Image(), url = URL.createObjectURL(file); img.src = url;
+  try { await img.decode(); } catch { URL.revokeObjectURL(url); return toast('이 사진은 열 수 없어요. 다른 사진(JPG·PNG)을 골라 주세요.', 3000); }
+  URL.revokeObjectURL(url);
   const c = document.createElement('canvas'); const sc = Math.min(1, 1024/Math.max(img.width,img.height));
   c.width = img.width*sc; c.height = img.height*sc; c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   process([c], true);
@@ -543,15 +556,15 @@ async function shoot(){
   $('#camWrap').style.outline = ''; btn.disabled = false;
   process(frames, false);
 }
-function thumb(canvas, box){
+function thumb(canvas, box, size = 240, q = .72){
   // 동물이 가운데 오도록 정사각형으로 자릅니다
-  const t = document.createElement('canvas'); t.width = t.height = 240;
+  const t = document.createElement('canvas'); t.width = t.height = size;
   const W = canvas.width, H = canvas.height;
   let s = Math.min(W, H), cx = W/2, cy = H/2;
   if (box){ s = Math.min(Math.min(W, H), Math.max(box.w, box.h)*1.15); cx = box.x + box.w/2; cy = box.y + box.h/2; }
   const x = Math.min(Math.max(0, cx - s/2), W - s), y = Math.min(Math.max(0, cy - s/2), H - s);
-  t.getContext('2d').drawImage(canvas, x, y, s, s, 0, 0, 240, 240);
-  return t.toDataURL('image/jpeg', .72);
+  t.getContext('2d').drawImage(canvas, x, y, s, s, 0, 0, size, size);
+  return t.toDataURL('image/jpeg', q);
 }
 
 const REASON = {
@@ -567,7 +580,7 @@ async function process(frames, fromGallery){
   m.remove();
   const photo = thumb(r.main, r.det && r.det.box);
   const dbg = S.admin.on && S.admin.debug ? `<div class="dbg">개 합계 ${(r.dogSum*100).toFixed(1)}% · 고양이 합계 ${(r.catSum*100).toFixed(1)}%\n상위: ${r.top5.join(' / ')}\n후보: ${r.candidates.map(c=>c.s.name+' '+(c.score*100).toFixed(1)+'%').join(' / ') || '-'}\n찾기: ${r.det ? (r.det.label==='dog'?'개':'고양이')+' '+(r.det.score*100).toFixed(0)+'% · 화면의 '+(r.det.area*100).toFixed(0)+'%' : '못 찾음'} · ${r.frames}장 × 반전 = ${r.views}번 판단\n색: ${Object.entries(r.f).map(([k,v])=>k+' '+(v*100).toFixed(0)).join(' ')}\n품질 ${r.quality} (선명도 ${(r.sharp*100).toFixed(0)}, 크기 ${(r.sizeScore*100).toFixed(0)})${r.reason?'\n사진 상태: '+r.reason:''}</div>` : '';
-  const ctx = {r, photo, test:fromGallery};
+  const ctx = {r, photo, dexPhoto: thumb(r.main, r.det && r.det.box, 96, .7), test:fromGallery};
   if ((r.status === 'fail' || r.reason) && !(S.admin.on && !S.admin.asUser)){
     sheet(`<h2>${r.status === 'fail' ? '인식하지 못했어요' : '조금만 더 잘 찍어 주세요'}</h2><p class="muted">${REASON[r.reason || 'none']} 실패한 촬영은 횟수에 들어가지 않아요.</p><button class="btn" onclick="this.closest('.modal').remove()">다시 찍기</button>`);
     return;
@@ -608,7 +621,7 @@ async function process(frames, fromGallery){
   capture(r.pick, ctx);
 }
 
-function capture(sp, {r, photo, test, forceRank}){
+function capture(sp, {r, photo, dexPhoto, test, forceRank}){
   const d = daily(); const noLimit = S.admin.on && S.admin.noLimit;
   const spCount = d.sp[sp.id] || 0;
   const over = !noLimit && (d.total >= DAILY_TOTAL || spCount >= DAILY_SPECIES);
@@ -619,10 +632,10 @@ function capture(sp, {r, photo, test, forceRank}){
   }
   if (S.creatures.length >= BOX_MAX){ toast('보관함이 가득 찼어요. 방생하거나 합성해 주세요.', 3000); return; }
   const first = !S.dex[sp.id];
-  const c = makeCreature({sp, quality:r.quality, first, photo, color:r.color, mixOf:r.mixOf, test, forceRank});
+  const c = makeCreature({sp, quality:r.quality, first, photo, color:r.color, mixOf:sp.id === 0 ? r.mixOf : undefined, test, forceRank});
   S.creatures.unshift(c);
   d.total++; d.sp[sp.id] = spCount + 1; bump('cap'); if (first && sp.id) bump('fresh');
-  const dx = S.dex[sp.id] || {first:c.at, count:0, best:'D', photo};
+  const dx = S.dex[sp.id] || {first:c.at, count:0, best:'D', photo: dexPhoto || photo};
   dx.count++; if (RANKS.indexOf(c.rank) < RANKS.indexOf(dx.best)) dx.best = c.rank;
   S.dex[sp.id] = dx;
   let rw;
@@ -813,7 +826,7 @@ function facSheet(k){
     else if (k === 'bakery'){ if (S.food.normal < 5) return; S.food.normal -= 5; S.food.good++; toast(`고급 먹이를 구웠어요 ${IC.good} +1`); }
     else if (k === 'fish'){ const n = Math.random() < .3 ? 2 : 1; S.food.good += n; S.fac.fish.t = now(); toast(`낚았어요! ${IC.good} +${n}`); }
     d.fac[k] = used + 1; bump('fac'); again(); };
-  m.addEventListener('click', e => { if (e.target === m) renderVillage(); });
+  m.onClose = renderVillage;
 }
 function updatePend(){
   view.querySelectorAll('[data-pend]').forEach(e => { const st = S.work.places[e.dataset.pend].store;
@@ -845,7 +858,7 @@ function workerSheet(uid){
     <div class="row" style="margin-top:8px"><button class="btn sub grow" id="rest">🛏️ 일터에서 빼고 쉬게 하기</button></div>`);
   m.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { settle(); if (feed(c, b.dataset.f)){ m.remove(); workerSheet(uid); renderVillage(); } });
   m.querySelector('#rest').onclick = () => { settle(); unassign(uid); save(); m.remove(); renderVillage(); };
-  m.addEventListener('click', ev => { if (ev.target === m) renderVillage(); });
+  m.onClose = renderVillage;
 }
 // ───────── 멍냥마을 지도 ─────────
 // 가운데 광장을 강이 둘러싸고, 다리 4개로 바깥 구역과 이어집니다. 친구들은 길(점과 점 사이)로만 다녀요.
@@ -976,7 +989,7 @@ function renderDex(){
   const cell = s => { const d = S.dex[s.id];
     return d ? `<div class="cell"><img src="${artOf(s.id, 'idle') || d.photo}"><span class="no">${s.no||'-'}</span><span class="pt">${TYPES[s.type]}</span><div class="nm">${esc(s.name)}</div><div class="muted">최고 ${d.best} · ${d.count}마리</div></div>`
              : `<div class="cell" data-hint="${esc(s.hint)}">${artOf(s.id, 'idle') ? `<div class="ph"><img class="sil" src="${artOf(s.id, 'idle')}"></div>` : '<div class="ph">?</div>'}<span class="no">${s.no}</span><div class="nm">???</div><div class="muted">${s.kind==='dog'?'강아지':'고양이'} · ${RARITY[s.rarity].n}</div></div>`; };
-  const next = SPECIES.find(s => !S.dex[s.id]);
+  const unf = SPECIES.filter(s => !S.dex[s.id]), next = unf.length ? unf[dayNum() % unf.length] : null;
   view.innerHTML = `<h2>도감 ${found}/${SPECIES.length}</h2>
     ${next ? `<div class="card">💡 <b>오늘의 힌트</b><br><span class="muted">${esc(next.hint)} (${next.kind==='dog'?'강아지':'고양이'})</span></div>` : '<div class="card">🏆 도감을 모두 채웠어요!</div>'}
     <h2>강아지</h2><div class="grid">${SPECIES.filter(s=>s.kind==='dog').map(cell).join('')}</div>
@@ -994,18 +1007,18 @@ function renderBox(){
     <div class="card" style="padding:10px 14px"><span class="muted">먹이: 일반 <b>${S.food.normal}</b> · 고급 <b>${S.food.good}</b></span>
     <button class="btn sub" style="float:right;padding:4px 10px;font-size:13px" id="shop">상점</button></div>
     ${list.length ? `<div class="grid">${list.map(c => { const sp = byId(c.sp); return `<div class="cell" data-uid="${c.uid}"><img src="${picOf(c)}"><span class="no"><span class="rank r${c.rank}" style="font-size:10px;min-width:0;padding:0 4px">${c.rank}</span></span><span class="pt">${placeOf(c.uid)?PLACES[placeOf(c.uid)].icon:''}${c.party?'⭐':''}${c.golden?'✨':''}</span><div class="nm">${esc(sp.name)}</div><div class="muted">Lv ${c.lv}${c.test?' · 테스트':''}</div></div>`; }).join('')}</div>`
-      : '<p class="muted">아직 데려온 친구가 없어요. 촬영 탭에서 강아지·고양이를 찍어 보세요!</p>'}`;
+      : `<p class="muted">${boxFilter === 'party' && S.creatures.length ? '파티가 비어 있어요. 친구를 눌러 ⭐ 파티에 넣어 보세요.' : '아직 데려온 친구가 없어요. 촬영 탭에서 강아지·고양이를 찍어 보세요!'}</p>`}`;
   view.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { boxFilter = b.dataset.f; renderBox(); });
   view.querySelectorAll('[data-uid]').forEach(e => e.onclick = () => detail(e.dataset.uid));
   $('#shop').onclick = shop;
 }
 function shop(){
   const m = sheet(`<h2>상점</h2><p class="muted">코인 ${S.coins.toLocaleString()}</p>
-    <div class="card">${IC.normal} <b>일반 먹이</b> · 경험치 +100, 기력 +30<br><button class="btn sub" data-buy="normal" style="margin-top:6px">10코인에 사기</button></div>
-    <div class="card">${IC.good} <b>고급 먹이</b> · 경험치 +600, 기력 +100<br><button class="btn sub" data-buy="good" style="margin-top:6px">50코인에 사기</button></div>`);
-  m.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const k = b.dataset.buy, cost = k==='normal'?10:50;
-    if (S.coins < cost) return toast('코인이 부족해요'); S.coins -= cost; S.food[k]++; save(); header(); m.querySelector('.muted').textContent = '코인 ' + S.coins.toLocaleString(); toast('구매했어요'); });
-  m.addEventListener('click', e => { if (e.target === m) render(); });
+    <div class="card">${IC.normal} <b>일반 먹이</b> · 경험치 +100, 기력 +30<br><div class="row" style="margin-top:6px"><button class="btn sub" data-buy="normal" data-n="1">1개 · 10코인</button><button class="btn sub" data-buy="normal" data-n="10">10개 · 100코인</button></div></div>
+    <div class="card">${IC.good} <b>고급 먹이</b> · 경험치 +600, 기력 +100<br><div class="row" style="margin-top:6px"><button class="btn sub" data-buy="good" data-n="1">1개 · 50코인</button><button class="btn sub" data-buy="good" data-n="10">10개 · 500코인</button></div></div>`);
+  m.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const k = b.dataset.buy, n = +b.dataset.n, cost = (k==='normal'?10:50) * n;
+    if (S.coins < cost) return toast('코인이 부족해요'); S.coins -= cost; S.food[k] += n; save(); header(); m.querySelector('.muted').textContent = '코인 ' + S.coins.toLocaleString(); toast(`${RES_NAME[k]} ${n}개를 샀어요`); });
+  m.onClose = render;
 }
 function gainExp(c, n){
   c.exp += n; let up = 0;
@@ -1046,16 +1059,16 @@ function detail(uid, pose){
       if (!c.party && S.creatures.filter(x=>x.party).length >= 6) return toast('파티는 6마리까지예요');
       c.party = !c.party; save(); m.remove(); detail(uid);
     } else if (a === 'merge'){
-      const mats = same.sort((x,y)=>RANKS.indexOf(y.rank)-RANKS.indexOf(x.rank) || x.lv-y.lv).slice(0,2);
-      if (!confirm(`${mats.map(x=>x.rank+'랭크 Lv'+x.lv).join(', ')} 두 마리를 재료로 써서 랭크를 올릴까요?`)) return;
-      settle(); mats.forEach(x => unassign(x.uid)); S.creatures = S.creatures.filter(x => !mats.includes(x)); c.rank = RANKS[RANKS.indexOf(c.rank)-1]; save(); m.remove(); detail(uid); toast(`${c.rank}랭크가 됐어요!`);
+      const mats = same.sort((x,y)=>(x.golden?1:0)-(y.golden?1:0) || RANKS.indexOf(y.rank)-RANKS.indexOf(x.rank) || x.lv-y.lv).slice(0,2);
+      ask(`<h2>합성할까요?</h2><p>${mats.map(x=>`${x.golden?'✨황금 ':''}<b>${x.rank}</b>랭크 Lv ${x.lv}`).join(', ')} 두 마리를 재료로 써서 이 아이의 랭크를 <b>${RANKS[RANKS.indexOf(c.rank)-1]}</b>로 올려요.</p><p class="muted">재료가 된 아이는 사라져요.</p>`, '합성하기', () => {
+        settle(); mats.forEach(x => unassign(x.uid)); S.creatures = S.creatures.filter(x => !mats.includes(x)); c.rank = RANKS[RANKS.indexOf(c.rank)-1]; save(); m.remove(); detail(uid); toast(`${c.rank}랭크가 됐어요!`); });
     } else if (a === 'free'){
-      if (!confirm('이 아이를 자연으로 돌려보낼까요? 되돌릴 수 없어요.')) return;
       const coin = {common:20,normal:40,rare:100,epic:200}[byId(c.sp).rarity];
-      settle(); unassign(c.uid); S.creatures = S.creatures.filter(x => x !== c); S.coins += coin; S.food.normal++; save(); m.remove(); render(); toast(`방생했어요. 코인 +${coin}, 일반 먹이 +1`);
+      ask(`<h2>방생할까요?</h2><p>${c.golden?'✨<b>황금</b> ':''}<b>${c.rank}</b>랭크 Lv ${c.lv} ${esc(josa(byId(c.sp).name,'을','를'))} 자연으로 돌려보내요. 되돌릴 수 없어요.</p><p class="muted">코인 +${coin}, 일반 먹이 +1</p>`, '방생하기', () => {
+        settle(); unassign(c.uid); S.creatures = S.creatures.filter(x => x !== c); S.coins += coin; S.food.normal++; save(); m.remove(); toast(`방생했어요. 코인 +${coin}, 일반 먹이 +1`); }, true);
     }
   });
-  m.addEventListener('click', e => { if (e.target === m) render(); });
+  m.onClose = render;
 }
 
 // ───────── 설정·관리자 ─────────
@@ -1064,9 +1077,9 @@ function renderSet(){
   view.innerHTML = `<h2>설정</h2>
     <div class="card"><b>멍냥키우기 시험판</b><p class="muted" style="margin:6px 0 0">시험판이에요. 강아지 50종과 고양이 30종을 모으고, 마을에서 일을 시키며 키울 수 있어요. 사진과 기록은 이 폰에만 저장되고, 앱을 지우면 함께 지워져요.</p><p class="muted" style="margin:6px 0 0">버전 ${window.__BUILD_ID||'dev'}</p></div>
     ${a.on ? `<div class="card"><b>관리자 모드</b>
-      <label class="row" style="margin-top:10px;align-items:center"><input type="checkbox" id="aLim" ${a.noLimit?'checked':''}> 하루 포획 제한 끄기</label>
-      <label class="row" style="margin-top:6px;align-items:center"><input type="checkbox" id="aDbg" ${a.debug?'checked':''}> 인식 상세 정보 보기</label>
-      <label class="row" style="margin-top:6px;align-items:center"><input type="checkbox" id="aUsr" ${a.asUser?'checked':''}> 일반 사용자 화면으로 시험 (종 직접 고르기 끔)</label>
+      <label class="row" style="margin-top:10px;align-items:center;flex-wrap:nowrap"><input type="checkbox" id="aLim" ${a.noLimit?'checked':''}> 하루 포획 제한 끄기</label>
+      <label class="row" style="margin-top:6px;align-items:center;flex-wrap:nowrap"><input type="checkbox" id="aDbg" ${a.debug?'checked':''}> 인식 상세 정보 보기</label>
+      <label class="row" style="margin-top:6px;align-items:center;flex-wrap:nowrap"><input type="checkbox" id="aUsr" ${a.asUser?'checked':''}> 일반 사용자 화면으로 시험 (종 직접 고르기 끔)</label>
       <div class="row" style="margin-top:10px">
         <button class="btn sub" id="aDay">📅 날짜 하루 넘기기 (+${a.dayOffset})</button>
         <button class="btn sub" id="aCoin">${IC.coin} 코인 +1,000</button>
@@ -1088,7 +1101,7 @@ function renderSet(){
     const skip = h => { settle(); a.timeOffset = (a.timeOffset||0) + h; const r = settle(); save(); renderSet(); toast(`${h}시간이 지났어요` + (resLine(r.got) ? ' · 생산 ' + resLine(r.got) : '')); };
     $('#aH1').onclick = () => skip(1); $('#aH8').onclick = () => skip(8);
     $('#aOff').onclick = () => { a.on = false; save(); render(); };
-    $('#aReset').onclick = () => { if (confirm('모든 기록을 지울까요?')) { S = fresh(); save(); render(); } };
+    $('#aReset').onclick = () => ask('<h2>전체 초기화</h2><p>모든 기록을 지울까요?</p>', '지우기', () => { S = fresh(); save(); render(); }, true);
   } else {
     $('#aOn').onclick = () => { if ($('#aCode').value === ADMIN_CODE) { a.on = true; save(); render(); toast('관리자 모드를 켰어요'); } else toast('코드가 맞지 않아요'); };
   }
@@ -1109,5 +1122,9 @@ document.addEventListener('visibilitychange', () => {
   else { if (!$('#splash') && !document.querySelector('.modal')) attend(); welcomeBack(); if (tab === 'cam' && !document.querySelector('.modal')) renderCam(); else if (tab === 'village') renderVillage(); }
 });
 daily(); render();
+setTimeout(() => {
+  const big = Object.values(S.dex).filter(d => d.photo && d.photo.length > 8000); let left = big.length;
+  big.forEach(d => { const i = new Image(); i.onload = i.onerror = () => { if (i.naturalWidth){ const c = document.createElement('canvas'); c.width = c.height = 96; c.getContext('2d').drawImage(i, 0, 0, 96, 96); d.photo = c.toDataURL('image/jpeg', .7); } if (!--left) save(); }; i.src = d.photo; });
+}, 4000);
 { const sp = $('#splash'); sp.onclick = () => { sp.style.opacity = 0; setTimeout(() => sp.remove(), 500); const at = attend(); go('village'); if (!at) welcomeBack(); else { settle(); save(); } }; }
 </script>
